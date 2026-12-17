@@ -42,3 +42,5 @@ Web text uses system fonts by default. A pack can set its body and display roles
 Exports use bundled Noto Sans by default or an export font supplied by the pack. PDF and PNG share shaping and line breaks. PDF adds an embedded Unicode-mapped layer for search and selection. Test every intended writing system and sample of mixed text in both formats before treating a pack as supported. Rehearse the full export with the intended fonts before distributing a pack.
 
 For layout development, generate private expanded and mixed RTL packs with `node scripts/generate-pseudolocales.ts /new/test-directory`. They are test fixtures, never translations to list for guests. Review date lines, flight codes, calendar identity, plan and guide labels, errors, and actual downloaded files at the sizes readers will use.
+
+Guide interface messages use the optional `guide.*` keys returned by `locale-template`. Translate these keys before using the new guide features in an existing installation. Older packs still load with reference strings for the new labels.

@@ -9,6 +9,7 @@ Use Node 24.22 or newer within Node 24. Install with `npm ci`, build with `npm r
 | Configure or run the service | [Cloudflare](deploy/worker/README.md), [Node and Docker](SELF-HOSTING.md), [installation schema](schemas/installation.schema.json) |
 | Read an itinerary from another app | [SDK](sdk/README.md), [viewer OpenAPI](schemas/viewer.openapi.yaml) |
 | Create or revise plans with an agent | [Agent API](docs/AGENT-API.md), [Organizer](OWNER.md) |
+| Change host availability or guide access | `src/stay/guide.ts`, `src/stay/projection.ts`, `server/availability.ts`, `tests/cloudflare-organizer.test.ts` |
 | Change recipient scope | `src/projection.ts`, `src/store.ts`, `server/owner-records.ts`, `tests/trip-collaboration.test.ts` |
 | Change a stay | `src/stay/`, `public/ui/stay.js`, `tests/fixtures/stay.ts` |
 | Add a language | [LOCALIZATION.md](LOCALIZATION.md), `examples/locales/`, `src/i18n/` |

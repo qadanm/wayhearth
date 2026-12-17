@@ -1,3 +1,4 @@
+import { activeEntry, effectiveGuide, guideAvailable } from './guide.ts';
 import { resolveContent } from '../i18n/content.ts';
 import { authoredFallbackLocale } from '../i18n/runtime.ts';
 import { localDate, utc, zonedDateTime } from '../dates.ts';
@@ -82,24 +83,29 @@ export function projectConfirmedPlans(details: ResolvedStay, locale: Locale): Pu
   }).sort((a, b) => a.start.localeCompare(b.start) || a.id.localeCompare(b.id));
 }
 
-function homeContent(details: ResolvedStay, locale: Locale, allowed: boolean): StaySnapshot['home'] {
-  if (!allowed) return { sections: [], available: false };
-  const layers = [details.profile, details.stay.home, details.member.home];
-  const sections = new Map(layers.flatMap((layer) => layer?.sections.map((section) => [section.key, section] as const) ?? []));
-  const contact = layers.findLast((layer) => layer?.hostContact)?.hostContact;
-  return { available: true, sections: [...sections.values()].map((section) => {
+function homeContent(details: ResolvedStay, locale: Locale, now: Date): StaySnapshot['home'] {
+  if (!guideAvailable(details, now)) return { sections: [], available: false };
+  const { sections, contact } = effectiveGuide(details);
+  const entry = details.member.entry;
+  const entryState = entry && Date.parse(entry.until) > +now ? { from: entry.from, open: Boolean(activeEntry(details, now)) } : undefined;
+  return { available: true, entry: entryState, sections: [...sections.values()].map((section) => {
     const title = resolveContent(section.title, locale, authoredFallbackLocale());
     const body = resolveContent(section.body, locale, authoredFallbackLocale());
     if (!title || !body) throw new Error('Required guest guide text is unavailable in this language.');
     const textLanguages = { title: title.locale !== locale ? title.locale : undefined, body: body.locale !== locale ? body.locale : undefined };
     return { key: section.key, title: title.text, body: body.text,
       ...(textLanguages.title || textLanguages.body ? { textLanguages } : {}),
+      steps: section.steps?.map(({ text, photo }) => {
+        const step = resolveContent(text, locale, authoredFallbackLocale());
+        if (!step) throw new Error('Guide step is unavailable in this language.');
+        return { text: step.text, locale: step.locale, photo: Boolean(photo) };
+      }),
       links: section.links?.map(({ label, url }) => ({ label: required(label, locale), url })) };
   }), hostContact: contact ? { label: required(contact.label, locale), url: contact.url } : undefined };
 }
 
 export async function projectStay(details: ResolvedStay, trips: StayTrip[], observations: ActivityObservation[], locale: Locale, now: Date, withActivities = true, weather: WeatherView | null = null): Promise<StaySnapshot> {
-  const { stay, member, archived, preferenceKey } = details;
+  const { stay, member, preferenceKey } = details;
   const today = localDate(now, stay.timeZone);
   const phase = stayPhase(details, trips, today);
   const ordered = trips.toSorted((a, b) => a.snapshot.startDate.localeCompare(b.snapshot.startDate));
@@ -127,9 +133,13 @@ export async function projectStay(details: ResolvedStay, trips: StayTrip[], obse
   const recommendations = recommendActivities(activities, today, 3);
   const returnFlight = phase === 'return' ? featured?.snapshot.items.filter(({ flight }) => flight && localDate(flight.scheduledArrival, stay.timeZone) === today)
     .toSorted((a, b) => b.flight!.scheduledArrival.localeCompare(a.flight!.scheduledArrival))[0] : undefined;
+  const hostBusy = phase === 'after' ? [] : (stay.busy ?? []).filter(block => Date.parse(block.end) > +now)
+    .toSorted((a, b) => Date.parse(a.start) - Date.parse(b.start))
+    .map(block => ({ start: utc(block.start), end: utc(block.end), label: authored(block.label, locale) }));
+  const hostBusyNow = hostBusy.some(block => Date.parse(block.start) <= +now);
   const todayGuide = projectToday({
     phase, today, now, timeZone: stay.timeZone, inventory: activities, confirmed,
-    availability: stay.availability.find(({ date }) => date === today)?.status, weather, maxAdmission: member.maxAdmission,
+    hostBusy, availability: hostBusyNow ? 'unavailable' : stay.availability.find(({ date }) => date === today)?.status, weather, maxAdmission: member.maxAdmission,
     returnReported: Boolean(returnFlight?.status?.actualArrival && Date.parse(returnFlight.status.actualArrival) <= now.getTime()),
   });
   const windows = (phase === 'after' ? [] : member.windows).filter(({ date }) => date >= today).map(({ date, kind, note, activityIds }) => ({
@@ -143,11 +153,11 @@ export async function projectStay(details: ResolvedStay, trips: StayTrip[], obse
   const area = resolveContent(stay.area, locale, authoredFallbackLocale());
   if (!title || !area) throw new Error('The guest guide heading is unavailable in this language.');
   const textLanguages = { title: title.locale !== locale ? title.locale : undefined, area: area.locale !== locale ? area.locale : undefined };
-  const home = homeContent(details, locale, !archived && phase !== 'after');
+  const home = homeContent(details, locale, now);
   const availability = phase === 'after' ? [] : stay.availability.filter(({ date }) => date >= today).map(({ date, status, note }) => ({ date, status, note: authored(note, locale) }));
   const revisionInputs = {
     heading: { title: stay.title, displayName: member.displayName, area: stay.area, dates: [stay.startDate, stay.endDate], endStatus: stay.endStatus, timeZone: stay.timeZone },
-    today, phase, availability: phase !== 'after' ? stay.availability : [],
+    today, phase, hostBusy, entry: home.entry, availability: phase !== 'after' ? stay.availability : [],
     home: home.available ? [details.profile, stay.home, member.home] : [],
     confirmed: details.plans.map(({ publicId, status, sequence, updatedAt }) => [publicId, status, sequence, updatedAt]),
     trips: trips.map(({ snapshot }) => snapshot.revision), windows: windows.map(({ date, kind, activityIds }) => [date, kind, activityIds]),
@@ -159,7 +169,7 @@ export async function projectStay(details: ResolvedStay, trips: StayTrip[], obse
   return {
     locale, title: title.text, displayName: required(member.displayName, locale), area: area.text,
     ...(textLanguages.title || textLanguages.area ? { textLanguages } : {}), today, now: now.toISOString(), timeZone: stay.timeZone,
-    phase, startDate: stay.startDate, endDate: stay.endDate, endStatus: stay.endStatus, preferenceKey, home,
+    phase, startDate: stay.startDate, endDate: stay.endDate, endStatus: stay.endStatus, preferenceKey, home, hostBusy,
     trips: trips.map(({ key, snapshot }) => ({ key, snapshot })), featuredTrip: featured?.key ?? null,
     activities, recommendations, todayGuide, windows, confirmed, availability, excursion, revision,
   };

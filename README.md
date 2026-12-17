@@ -1,6 +1,6 @@
 # Wayhearth
 
-Wayhearth is a self-hosted planner for trips and overnight guests. Put the itinerary, calendar, and house guide behind one link, then give each recipient the part they need. Friends can reply to a shared stop and suggest another time. When the organizer publishes a change, the same link still works.
+Wayhearth is a self-hosted planner for trips and overnight guests. Put the itinerary, calendar, and house guide behind one link, then give each recipient the part they need. Friends can reply to a shared stop and suggest another time. When the organizer publishes a change, the same link still works. Guests can check the day’s plan, find illustrated instructions for the home, and see when the host is busy.
 
 [Try the fictional demo](https://qadanm.github.io/wayhearth/demo.html) · [Setup guide](SELF-HOSTING.md) · [Agent API](docs/AGENT-API.md) · [Downloads](https://github.com/qadanm/wayhearth/releases)
 

@@ -1,3 +1,8 @@
+import { homeKeys, type HomeKey } from '../src/stay/model.ts';
+import { maxGuideSteps } from '../src/stay/guide.ts';
+import { guideCopy } from '../src/stay/guide-copy.ts';
+import { stayCopy } from '../src/stay/copy.ts';
+import { localClockValue } from '../src/trip-collaboration.ts';
 import { localeFontLink } from '../src/i18n/font-assets.ts';
 import { presentationAttributes } from '../src/presentation.ts';
 import type { InstallationConfig } from '../src/installation.ts';
@@ -103,15 +108,42 @@ export function startForm(view: OwnerView, csrf: string, kind: 'trip' | 'stay', 
     + submit(copy.save, 'create', true))}</section>`;
 }
 
-export function newGuidePage(view: OwnerView, csrf: string, saved?: { guide: HomeProfile; revision: string }) {
+export function newGuidePage(view: OwnerView, csrf: string, saved?: { guide: HomeProfile; revision: string }, chosen?: string) {
   const { copy } = view;
-  const arrival = saved?.guide.sections.find(({ key }) => key === 'arrivalAndAccess');
+  const labels = guideCopy(view.locale);
+  const stayLabels = stayCopy(view.locale);
+  const sectionLabels: Record<HomeKey, string> = {
+    arrivalAndAccess: labels.arrival, wifi: stayLabels.wifi, sleepAndAmenities: stayLabels.sleep, bathroomLaundry: labels.bathroom,
+    foodAndKitchen: labels.kitchen, transportAndParking: stayLabels.transport, dayToDay: labels.everyDay,
+    hostContact: stayLabels.help, emergencyAndExit: stayLabels.emergency, checkout: stayLabels.departureChecklist,
+  };
+  const key = homeKeys.find(value => value === chosen) ?? 'arrivalAndAccess';
+  const savedSection = saved?.guide.sections.find(({ key: section }) => key === section);
   const identity = saved ? hidden('id', saved.guide.id) + hidden('version', saved.revision) : '';
-  return shell(view, `<a class="owner-back" href="/owner">${copy.back}</a><section><h1>${saved ? copy.guide : copy.newGuide}</h1><p>${copy.privacy}</p>${form(csrf,
-    hidden('kind', 'guide') + identity
-    + translations(view, copy.guideTitle, 'title', true, arrival && valueFields('title', arrival.title))
-    + translations(view, copy.arrivalNotes, 'notes', true, arrival && valueFields('notes', arrival.body), true)
-    + submit(copy.save, 'create-guide', true))}</section>${saved ? `<p><a href="/owner/edit?kind=guide&amp;id=${encodeURIComponent(saved.guide.id)}">${copy.advanced}</a></p>` : ''}`, csrf);
+  const tabs = saved ? `<nav class="owner-guide-topics" aria-label="${escape(labels.guideSection)}">${homeKeys.map(topic => {
+    const existing = saved.guide.sections.find(section => section.key === topic);
+    const title = existing && resolveContent(existing.title, view.locale, view.fallbackLocale)?.text;
+    return `<a href="/owner/basics?kind=guide&amp;id=${encodeURIComponent(saved.guide.id)}&amp;section=${topic}&amp;lang=${encodeURIComponent(view.locale)}"${topic === key ? ' aria-current="page"' : ''}>${escape(title ?? sectionLabels[topic])}</a>`;
+  }).join('')}</nav>` : '';
+  const steps = Array.from({ length: maxGuideSteps }, (_, index) => {
+    const step = savedSection?.steps?.[index];
+    const title = `${labels.step} ${new Intl.NumberFormat(view.locale).format(index + 1)}`;
+    return `<details class="owner-guide-step"><summary>${escape(title)}${step?.photo ? ` · ${escape(labels.savedPhoto)}` : ''}</summary>
+      ${translations(view, title, 'step' + index, false, step && valueFields('step' + index, step.text), true)}
+      <label>${escape(labels.photo)}<input type="file" accept="image/*" data-guide-file></label>
+      ${hidden('photo' + index, '')}
+      ${step?.photo ? `<label class="owner-checkbox"><input type="checkbox" name="removePhoto${index}">${escape(labels.removePhoto)}</label>` : ''}
+      </details>`;
+  }).join('');
+  return shell(view, `<a class="owner-back" href="/owner">${copy.back}</a><section><h1>${saved ? copy.guide : copy.newGuide}</h1>
+    <p>${escape(labels.arrivalGuide)}</p>${tabs}
+    ${form(csrf, hidden('kind', 'guide') + hidden('section', key) + hidden('editSteps', 'on') + identity
+    + translations(view, copy.guideTitle, 'title', true, savedSection && valueFields('title', savedSection.title))
+    + translations(view, sectionLabels[key], 'notes', true, savedSection && valueFields('notes', savedSection.body), true)
+    + `<p>${escape(labels.guidePhotoHelp)}</p>` + steps + `<p role="alert" data-guide-photo-error hidden>${escape(labels.photoFailed)}</p>`
+    + submit(copy.save, 'create-guide', true), 'owner-guide-form')}</section>
+    ${saved ? `<p><a href="/owner/edit?kind=guide&amp;id=${encodeURIComponent(saved.guide.id)}">${copy.advanced}</a></p>` : ''}
+    <script src="/ui/guide-editor.js" type="module"></script>`, csrf);
 }
 
 function valueFields(prefix: string, value: Localized): Fields {
@@ -137,13 +169,27 @@ export function basicsPage(view: OwnerView, csrf: string, kind: 'trip' | 'stay',
     + `<label class="owner-checkbox"><input type="checkbox" name="optional">${copy.optionalDay}</label>` + submit(copy.addPlan, 'new-day-plan', true))}</section>` + advanced, csrf);
   }
   const { stay, member } = data as StayImport;
+  const guide = guideCopy(locale);
+  const entry = member.entry;
+  const entryForm = `<details class="owner-guide-step"><summary>${escape(guide.entryTitle)}</summary>${form(csrf, info
+    + translations(view, guide.entryName, 'entryLabel', true, entry && valueFields('entryLabel', entry.label))
+    + label(guide.entryCode, 'entryCode', 'password', '', !entry, 24)
+    + (entry ? `<p>${escape(guide.existingEntry)}</p>` : '')
+    + label(guide.revealFrom, 'entryFrom', 'datetime-local', entry && localClockValue(entry.from, stay.timeZone))
+    + label(guide.revealUntil, 'entryUntil', 'datetime-local', entry && localClockValue(entry.until, stay.timeZone))
+    + `<p><bdi>${escape(stay.timeZone)}</bdi></p>`
+    + (entry ? `<label class="owner-checkbox"><input type="checkbox" name="clearEntry">${escape(guide.clearEntry)}</label>` : '')
+    + submit(copy.save, 'save-entry'))}</details>`;
+  const busyForm = `<details class="owner-guide-step"><summary>${escape(guide.busyWindows)}</summary><p>${escape(guide.busyImport)}</p>${form(csrf, info
+    + `<label>${escape(guide.busyIntervals)}<textarea name="busy" rows="6" required dir="ltr" spellcheck="false">${escape(JSON.stringify(stay.busy ?? [], null, 2))}</textarea></label>`
+    + submit(copy.save, 'save-busy'))}</details>`;
   const selected = `<label>${copy.chooseGuide}<select name="guide"><option value="">${copy.noGuide}</option>${guides.filter((guide) => guide.kind === 'guide').map((guide) =>
     `<option value="${escape(guide.id)}"${guide.id === stay.homeProfileId ? ' selected' : ''}${translationAttribute(guide.nameLocale)}>${escape(guide.name)}</option>`).join('')}</select></label>`;
   return shell(view, headings + `<section>${form(csrf, info
     + translations(view, copy.stayName, 'title', true, valueFields('title', stay.title))
     + translations(view, copy.guestName, 'guest', true, valueFields('guest', member.displayName))
     + translations(view, copy.area, 'area', true, valueFields('area', stay.area))
-    + selected + submit(copy.save, 'basics', true))}</section>` + advanced, csrf);
+    + selected + submit(copy.save, 'basics', true))}</section>` + entryForm + busyForm + advanced, csrf);
 }
 
 function displayKind(copy: OwnerCopy, kind: RecordKind) {
@@ -209,7 +255,7 @@ export function editor(view: OwnerView, csrf: string, draft: EditorDraft, feedba
   return shell(view, `<a class="owner-back" href="/owner">${copy.back}</a><h1>${displayKind(copy, draft.kind)}</h1><p>${copy.editHelp}</p><p>${copy.privacy}</p>${form(csrf,
     hidden('kind', draft.kind) + (draft.version ? hidden('version', draft.version) : '') + (draft.validated ? hidden('validated', draft.validated) : '')
     + (draft.kind === 'outing' ? label(copy.stay, 'stay', 'text', draft.stay) : '')
-    + `<label>${copy.data}<textarea dir="ltr" name="content" rows="16" spellcheck="false" maxlength="220000" required>${escape(draft.content)}</textarea></label><div class="owner-actions">`
+    + `<label>${copy.data}<textarea dir="ltr" name="content" rows="16" spellcheck="false" maxlength="900000" required>${escape(draft.content)}</textarea></label><div class="owner-actions">`
     + action + (draft.validated ? submit(copy.publish, 'apply', true) : '') + '</div>')}`, csrf, feedback);
 }
 

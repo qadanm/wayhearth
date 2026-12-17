@@ -13,6 +13,27 @@ Editor input goes through the same validators and persistence operations as the 
 
 Link expiry uses the UTC day boundary shown in the issue form. Revocation disables the online page, feeds and export routes. Anyone who already downloaded a file retains their copy.
 
+## Set up the stay guide
+
+Open a saved **Home guide** to choose a topic. Use short instructions and one photo per step where a picture helps a guest find the right shelf, switch or entrance. Each photo needs a written instruction that works on its own. Save the guide, then select it under **Edit** on a stay. Updating a guide updates every stay that uses it. Use a stay or member override in the JSON editor when an instruction applies to just one visit or recipient.
+
+Photos are resized on the device and saved as small JPEGs, with up to five pictures per guide. Keep credentials, identifying documents and other residents out of the frame. Photos use the same private link as the guide. Review the guest link before sharing. Anyone who holds it can view its guide until the link expires, is revoked, or the stay ends.
+
+In the stay editor, use **Guest entry code** to give one guest a temporary code with a start and end in the stay's time zone. Use a code you can rotate and keep it out of reusable guide text and photos. Set the shortest visit window that covers when the guest needs access. Once it opens, the guest can tap **View entry code**. The code is excluded from previews, itinerary snapshots, calendar feeds and downloads.
+
+## Add host availability
+
+Use **Host busy times** in the stay editor to add the times relevant to that visit. The guest sees these times in Today and Plan. They are planning context, and Wayhearth keeps them outside calendar subscriptions. If you also set daily availability, together recommendations account for overlapping busy times.
+
+Convert a private calendar export into a reviewable list on your own machine. Pass the first and last dates to consider in the stay's time zone.
+
+```sh
+umask 077
+npm run --silent wayhearth -- calendar-busy ~/private/work.ics 2028-05-20 2028-05-24 America/Los_Angeles > ~/private/busy.json
+```
+
+In an installed runtime, use `wayhearth calendar-busy` with the same arguments. The command reads timed busy events, including recurring events and exceptions, and merges overlaps. All-day, transparent, free, canceled and tentative events are skipped. The file contains only start and end timestamps. Review holidays, time off and any events you want to keep private before pasting the JSON into the stay editor. Save again when the schedule changes.
+
 ## Authenticated JSON interface
 
 `GET /owner/v1` returns the library, link references and session CSRF value after sign-in. `POST /owner/v1` accepts an `application/json` object with string fields. Supply the instance's exact `Origin` on write requests. The session cookie has an eight-hour lifetime, is HttpOnly and SameSite Strict, and is Secure when the configured origin is HTTPS.
@@ -25,6 +46,7 @@ Link expiry uses the UTC day boundary shown in the issue form. Revocation disabl
 | `apply` | `csrf`, `kind`, exact `content`, `version` and `validated` from validation | Saved record or HTTP 409 if the record or proposal changed |
 | `preview` | `csrf`, `kind`, `id`, trip `role` if applicable | Scoped read model and a session-bound preview proof |
 | `issue` | `csrf`, same scope as preview, `preview` proof, ISO `expires` date | Link shown once |
+| `save-busy` | `csrf`, `kind=stay`, member `id`, current `version`, and the serialized `busy` array | Replaces the busy list and keeps the existing guest link |
 | `revoke` | `csrf`, `kind`, `reference` from the link list | Updated library |
 | `sign-out` | `csrf` | Session invalidation and cleared cookie |
 

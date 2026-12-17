@@ -1,4 +1,5 @@
-import { readFile } from 'node:fs/promises';
+import { calendarBusy } from './availability.ts';
+import { readFile, stat } from 'node:fs/promises';
 import { buildLocalePack, translationTemplate } from '../src/i18n/pack-contract.ts';
 import { canonicalLocale } from '../src/i18n/registry.ts';
 import { existsSync } from 'node:fs';
@@ -9,9 +10,18 @@ import { loadInstallationFiles } from './locale-files.ts';
 import { createDemo } from './demo.ts';
 import { databasePath, initializeOwner, installationContents, readOwnerKey } from './settings.ts';
 
-const usage = 'Commands: doctor, migrate, init-owner, demo <new-directory>, locale-template <locale>, locale-check <pack-directory>, backup <file>, restore <backup> <new-file>';
+const usage = 'Commands: doctor, migrate, init-owner, demo <new-directory>, locale-template <locale>, locale-check <pack-directory>, backup <file>, restore <backup> <new-file>, calendar-busy <file.ics> <start> <end> <zone>';
 
 async function run([command, ...args]: string[]) {
+  if (command === 'calendar-busy' && args.length === 4) {
+    const [file, start, end, zone] = args;
+    if ((await stat(file)).size > 5_000_000) throw new Error('Calendar export exceeds 5 MB.');
+    let blocks;
+    try { blocks = calendarBusy(await readFile(file, 'utf8'), start, end, zone); }
+    catch { throw new Error('Calendar could not be converted. Check the date range, time zone and iCalendar export.'); }
+    console.log(JSON.stringify(blocks, null, 2));
+    return;
+  }
   if (command === 'locale-template' && args.length === 1) {
     const locale = canonicalLocale(args[0]);
     if (!locale || !Intl.DateTimeFormat.supportedLocalesOf([locale]).length) throw new Error('Unsupported locale.');

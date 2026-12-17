@@ -59,6 +59,8 @@
     "public/ui/brand/touch-icon.png",
     "public/ui/brand/wayhearth-lockup.svg",
     "public/ui/download.js",
+    "public/ui/guide-editor.js",
+    "public/ui/guest-entry.js",
     "public/ui/language.js",
     "public/ui/interaction.css",
     "public/ui/invitation.js",

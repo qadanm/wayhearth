@@ -434,3 +434,10 @@ Licensed under the Apache License, Version 2.0. Decoder sources have been ported
    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
    See the License for the specific language governing permissions and
    limitations under the License.
+
+========================================================================
+ical.js 2.2.1  (MPL-2.0)
+
+Installed separately for local iCalendar processing. The unmodified upstream
+package includes its source and license.
+https://github.com/kewisch/ical.js/tree/v2.2.1

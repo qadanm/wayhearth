@@ -460,7 +460,12 @@ async function navigate(url, kind, source) {
       if (detail instanceof HTMLDetailsElement) detail.open = true;
     }
     if (pending) showEditor(oldDraft, pending.activityId, hub.querySelector('[data-guest-start-draft]'), pending);
-    else if (url.hash) showTarget(url.hash);
+    else if (url.hash) {
+      showTarget(url.hash);
+      if (source?.matches('[data-guest-nav]')) {
+        hub.querySelector(':target')?.focus({ preventScroll: true });
+      }
+    }
     else scrollTo(0, anchor);
     if (!pending && source?.matches('[data-guest-language]')) hub.querySelector(`[data-guest-language="${activeLocale}"]`)?.focus({ preventScroll: true });
     else if (!pending && !isSameTab && !url.hash) {

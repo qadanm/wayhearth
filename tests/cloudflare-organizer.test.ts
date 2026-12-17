@@ -90,7 +90,7 @@ test('the Cloudflare installation stores organizer sessions, bilingual stays and
       const response = await request('/owner/v1', { method: 'POST', headers: {
         Origin: site, 'Content-Type': 'application/json', Cookie: session,
       }, body: JSON.stringify({ action, csrf, ...fields }) });
-      assert.equal(response.status, status, action);
+      assert.equal(response.status, status, response.status === status ? action : action + ': ' + await response.clone().text());
       return response;
     }
     assert.equal((await request('https://other.example/owner')).status, 404);
@@ -146,9 +146,51 @@ test('the Cloudflare installation stores organizer sessions, bilingual stays and
     await action('preview', { ...scope, stop, role: 'mom' }, 404);
     const share = await issue({ ...scope, stop, role: 'friends' });
     const stayLink = await issue({ kind: 'stay', id: stay });
+    const stayScope = { kind: 'stay', id: stay };
+    async function stayRevision() {
+      const page = await (await organizer('/owner/basics?kind=stay&id=' + stay)).text();
+      const version = page.match(/name="version" value="([a-f0-9]{64})"/)?.[1];
+      assert.ok(version);
+      return version;
+    }
+    const jpeg = '/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAoHBwgHBgoICAgLCgoLDhgQDg0NDh0VFhEYIx8lJCIfIiEmKzcvJik0KSEiMEExNDk7Pj4+JS5ESUM8SDc9Pjv/2wBDAQoLCw4NDhwQEBw7KCIoOzs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozv/wAARCAAIAAgDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAT/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFAEBAAAAAAAAAAAAAAAAAAAABP/EABQRAQAAAAAAAAAAAAAAAAAAAAD/2gAMAwEAAhEDEQA/AJABwX//2Q==';
+    const { records: guideRecords } = await (await action('create-guide', { kind: 'guide', section: 'bathroomLaundry',
+      titleEn: 'Towels and spare supplies', notesEn: 'The spare supplies are on the shelf.',
+      'title.en-XB': 'Towels and supplies RTL', 'notes.en-XB': 'The supplies are on the shelf RTL', 'step0.en-XB': 'Green compartment RTL',
+      step0En: 'Look for the green compartment.', photo0: jpeg, editSteps: 'on',
+    })).json() as { records: { kind: string; id: string }[] };
+    await action('basics', { ...stayScope, version: await stayRevision(), titleEn: 'Pier visit',
+      'title.en-XB': 'Pier visit RTL', guestEn: 'Test guest', 'guest.en-XB': 'Test guest RTL',
+      areaEn: 'Harbor district', 'area.en-XB': 'Harbor district RTL', guide: guideRecords.find(item => item.kind === 'guide')!.id });
+    const codeFields = { ...stayScope, version: await stayRevision(), entryLabelEn: 'Courtyard gate', 'entryLabel.en-XB': 'Courtyard gate RTL', entryCode: '7932#',
+      entryFrom: '2028-05-20T14:00', entryUntil: '2028-05-20T19:00' };
+    await action('save-entry', { ...codeFields, entryUntil: '2028-05-22T19:00' }, 400);
+    await action('save-entry', codeFields);
+    await action('save-busy', { ...stayScope, version: await stayRevision(), busy: JSON.stringify([
+      { start: '2028-05-20T14:00:00Z', end: '2028-05-20T17:00:00Z', label: { en: 'Class', 'en-XB': 'Class RTL' } },
+    ]) });
+    const guidePage = await (await request(stayLink.link + '/home')).text();
+    assert.match(guidePage, /Towels and spare supplies/);
+    assert.match(guidePage, /Look for the green compartment/);
+    assert.doesNotMatch(guidePage, /7932|data:image/);
+    assert.doesNotMatch(await (await request(stayLink.link + '/calendar.ics')).text(), /7932|Class|Courtyard gate/);
+    const assetPath = '/home/photos/bathroomLaundry/0';
+    const photo = await request(stayLink.link + assetPath);
+    assert.equal(photo.headers.get('Content-Type'), 'image/jpeg');
+    assert.equal(photo.headers.get('Cache-Control'), 'private, no-store');
+    assert.deepEqual(Buffer.from(await photo.arrayBuffer()), Buffer.from(jpeg, 'base64'));
+    assert.equal((await request(share.link + assetPath)).status, 404);
+    assert.equal((await request(share.link + '/home/entry')).status, 404);
+    const entry = await request(stayLink.link + '/home/entry');
+    assert.equal(entry.headers.get('Cache-Control'), 'private, no-store');
+    assert.match(await entry.text(), /7932#/);
+    await action('save-entry', { ...codeFields, version: await stayRevision(), entryFrom: '2028-05-20T16:00' });
+    assert.equal((await request(stayLink.link + '/home/entry')).status, 404);
     const stayPage = await request(stayLink.link + '/plan?lang=en-XB');
     assert.equal(stayPage.status, 200);
-    assert.match(await stayPage.text(), /<html lang="en-XB" dir="rtl"/);
+    const planMarkup = await stayPage.text();
+    assert.match(planMarkup, /<html lang="en-XB" dir="rtl"/);
+    assert.match(planMarkup, /Class/);
     const explore = await request(stayLink.link + '/explore?lang=en-XB');
     assert.equal(explore.status, 200);
     assert.match(await explore.text(), /Reading room visit/);
