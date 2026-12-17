@@ -35,6 +35,11 @@
         <section id="cloudflare">
           <h2>Cloudflare Workers</h2>
           <p>Deploy the organizer and all guest views on Workers with D1. Wayhearth prepares the Worker configuration from the same installation settings used on Node and Docker. Add a custom domain or use your Worker’s address.</p>
+          <ol>
+            <li>Download a tagged Wayhearth source release and run <code>npm ci</code> from its root.</li>
+            <li>Create a D1 database for the installation and prepare the Worker configuration using the same release.</li>
+            <li>Apply the migrations, deploy, and sign in at <code>/owner</code>. You should see <strong>Create a trip</strong> and <strong>Create a stay</strong> on a combined installation.</li>
+          </ol>
           <p><a href="https://github.com/qadanm/wayhearth/tree/main/deploy/worker">Read the Cloudflare setup and upgrade guide</a></p>
         </section>
         <section id="self-host">
@@ -59,7 +64,7 @@ npm start</code></pre>
         </section>
         <section id="share">
           <h2>Share a recipient link</h2>
-          <p>To invite friends to one part of a trip, open the trip, add a stop, and select the plans for that stop. Choose who can see it and open the link preview. For an itinerary across the entire trip, open <strong>Trip settings and full-trip links</strong> in the organizer.</p>
+          <p>To invite friends to one part of a trip, open the trip, choose <strong>Invite people to a stop</strong>, and select the plans they can reply to. Choose who can see it and open the link preview. For a read-only itinerary, open <strong>Trip settings and full-trip links</strong> and choose <strong>Share itinerary</strong>.</p>
           <p>Check the preview before setting an expiration and creating the link. Anyone with the link can open that view until it expires or you revoke it. When the time changes, publish the update from the trip. The same link opens the updated plan.</p>
           <p>On Cloudflare, use the HTTPS address of your Worker. On Node or Docker, configure an HTTPS reverse proxy that preserves the incoming <code>Host</code> header and set <code>WAYHEARTH_ORIGIN</code> to that origin. Keep complete recipient URLs out of request logs.</p>
         </section>

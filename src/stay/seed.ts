@@ -49,6 +49,7 @@ function authoringSchemas(authoring?: AuthoredLocales) {
     stay: z.strictObject({
       id: identifier, title: localized(100), area: localized(90), cityRegion: z.enum(['southern_california', 'none']), timeZone: zone,
       forecastArea: z.literal('LAX').optional(),
+      countryCode: z.string().regex(/^[A-Z]{2}$/).optional(), transitGuide: z.enum(['la-metro', 'none']).optional(),
       startDate: localDay, endDate: localDay, endStatus: z.enum(stayStates), homeProfileId: identifier.optional(),
       home: z.strictObject(homeContent).optional(), availability: z.array(availability).max(180), busy: z.array(busy).max(240).optional(),
     }),

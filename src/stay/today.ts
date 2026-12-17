@@ -1,3 +1,4 @@
+import { overlapsTime } from '../../public/ui/stay-windows.js';
 import { zonedDateTime } from '../dates.ts';
 import type { WeatherView } from '../live/model.ts';
 import type { ActivityView } from './catalog/types.ts';
@@ -99,7 +100,7 @@ export function projectToday(input: {
     const close = activity.todayHours?.end ?? (activity.daylight ? 1000 : 24 * 60);
     const leaveAt = +input.now + (start - travel - nowMinute) * minute;
     const backAt = +input.now + (end + travel - nowMinute) * minute;
-    if (!activity.solo && input.hostBusy?.some(block => Date.parse(block.start) < backAt && Date.parse(block.end) > leaveAt)) return [];
+    if (!activity.solo && input.hostBusy?.some(block => overlapsTime(leaveAt, backAt, Date.parse(block.start), Date.parse(block.end)))) return [];
     const fits = end <= close && end + travel <= deadline - (commitment ? 15 : 0);
     if (!activity.dates.includes(input.today) || !fits || (commitment && certainty === 'check')) return [];
 

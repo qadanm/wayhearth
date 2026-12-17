@@ -53,6 +53,8 @@ export interface StayDefinition {
   area: Localized;
   cityRegion: 'southern_california' | 'none';
   forecastArea?: 'LAX';
+  countryCode?: string;
+  transitGuide?: 'la-metro' | 'none';
   timeZone: string;
   startDate: string;
   endDate: string;
@@ -128,6 +130,7 @@ export interface StaySnapshot {
   preferenceKey: string;
   home: { sections: GuestHomeSection[]; hostContact?: { label: string; url: string }; available: boolean; entry?: { from: string; open: boolean } };
   hostBusy: { start: string; end: string; label?: string }[];
+  services: { usEmergency: boolean; laMetro: boolean };
   trips: { key: string; snapshot: TripSnapshot }[];
   featuredTrip: string | null;
   activities: ActivityView[];

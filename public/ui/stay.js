@@ -12,7 +12,9 @@ let activeRequest;
 let currentUrl = location.href;
 let lastLoadedAt = Date.now();
 const refreshInterval = 60_000;
-let idea = '';
+let ideaSearch = '';
+const exploreBatch = 8;
+let exploreLimit = exploreBatch;
 const dateFormatters = new Map();
 let editor;
 let activeLocale;
@@ -38,7 +40,7 @@ function payload(next) {
   catch { data = {}; }
   const { today, start, end } = next.dataset;
   return {
-    today, start, end, planner: data.planner, displayLocale: data.displayLocale,
+    today, start, end, labels: data.labels, busy: data.busy ?? [], planner: data.planner, displayLocale: data.displayLocale,
     away: data.away ?? [], availability: (data.availability ?? []).map((block) => ({ ...block, status: block.status ?? block.state })),
     confirmed: (data.confirmed ?? []).map((item) => ({ ...item, activityId: item.activityId ?? item.id })),
     activities: new Map((data.activities ?? []).map((record) => [record.id, record])),
@@ -150,21 +152,27 @@ function paintActivities() {
       hub.querySelector('[data-guest-today-fallback]').hidden = Boolean(firstPick);
     }
   }
-  const isExplore = hub.dataset.tab === 'explore';
+  const isExplore = hub.dataset.tab === 'explore' && !hub.querySelector('[data-guest-focused-idea]');
+  const query = ideaSearch.trim().toLocaleLowerCase(model.displayLocale);
+  const search = hub.querySelector('[data-guest-search]');
+  if (search && search.value !== ideaSearch) search.value = ideaSearch;
   const matching = [];
   for (const row of hub.querySelectorAll('[data-activity]')) {
     const id = row.dataset.activity;
     const activity = model.activities.get(id);
     if (!activity) continue;
-    row.hidden = isExplore ? !activityMatches(activity, state, model) : Boolean(state.choices[id]?.status);
+    row.hidden = isExplore && (!activityMatches(activity, state, model) ||
+      Boolean(query && !activity.search?.toLocaleLowerCase(model.displayLocale).includes(query)));
     if (!row.hidden) matching.push(row);
   }
   const empty = hub.querySelector('[data-guest-empty]');
   if (empty) empty.hidden = matching.length > 0;
   const count = hub.querySelector('[data-guest-result-count]');
   if (count) count.textContent = copy.count(matching.length);
-  const next = hub.querySelector('[data-guest-next-idea]');
-  if (next) next.hidden = matching.length < 2;
+  for (const row of matching.slice(exploreLimit)) row.hidden = true;
+  const more = hub.querySelector('[data-guest-more-ideas]');
+  if (more) more.hidden = matching.length <= exploreLimit;
+  return matching;
 }
 
 function updateChoice(control) {
@@ -195,13 +203,13 @@ function updateChoice(control) {
 function planFacts(activity, draft) {
   const cost = (draft.party === 1 ? activity?.cost : activity?.partyTotal) || copy.unknownCost;
   const length = typeof activity?.minutes === 'number' && activity.minutes > 0 ? `${activity.minutes} ${copy.onSite}` : '';
-  const coordination = draft.party === 2 && !hostAvailability(model, draft.date) ? copy.checkHost : '';
+  const coordination = draft.party === 2 ? draft.time ? copy.checkHost : model.labels?.settleTime ?? copy.checkHost : '';
   return [cost, length, activity?.window, ...(activity?.addOns ?? []), activity?.returnNote, coordination].filter(Boolean);
 }
 
 function proposal(activity, draft) {
   const facts = planFacts(activity, draft);
-  return [`${copy.proposal} — ${activity.draftTitle ?? activity.title}`, `${localDate(draft.date)} · ${copy.partyCount(draft.party)}`, ...facts, copy.verify].join('\n');
+  return [`${copy.proposal} — ${activity.draftTitle ?? activity.title}`, `${localDate(draft.date)}${draft.time ? ' · ' + draft.time : ''} · ${copy.partyCount(draft.party)}`, ...facts, copy.verify].join('\n');
 }
 
 function exposeCopy(card, value, feedback) {
@@ -233,9 +241,9 @@ function renderDraft(draft) {
   const article = element('article', 'guest-draft');
   article.dataset.guestDraft = draft.activityId;
   article.dataset.date = draft.date;
-  article.append(element('h3', '', activity?.draftTitle ?? activity?.title ?? copy.draft), element('p', 'guest-muted', `${localDate(draft.date)} · ${copy.partyCount(draft.party)}`));
+  article.append(element('h3', '', activity?.draftTitle ?? activity?.title ?? copy.draft), element('p', 'guest-muted', `${localDate(draft.date)}${draft.time ? ' · ' + draft.time : ''} · ${copy.partyCount(draft.party)}`));
   const issue = draftIssue(draft, model, state.drafts, draft);
-  if (issue) article.append(element('p', '', issue === 'isConfirmed' ? copy.alreadyConfirmed : copy.areaOrDateChanged));
+  if (issue) article.append(element('p', '', issue === 'isConfirmed' ? copy.alreadyConfirmed : model.labels?.[issue] ?? copy.areaOrDateChanged));
   else article.append(element('p', '', planFacts(activity, draft).join(' · ')));
   const actions = element('div', 'guest-actions');
   const feedback = element('p', 'guest-muted');
@@ -290,6 +298,7 @@ function showEditor(original, activityId = original?.activityId, fromButton, pen
   form.dataset.guestDraftEditor = '';
   form.dataset.editDate = original?.date ?? '';
   form.append(element('h3', '', original ? copy.editDraft : copy.newDraft));
+  if (model.labels?.deviceDraft) form.append(element('p', 'guest-muted', model.labels.deviceDraft));
   const dates = element('select');
   dates.name = 'plan-date';
   const options = element('select');
@@ -307,6 +316,12 @@ function showEditor(original, activityId = original?.activityId, fromButton, pen
   addField(form, copy.date, dates);
   addField(form, copy.activity, options);
   addField(form, copy.party, party);
+  const time = element('input');
+  time.type = 'time';
+  time.name = 'plan-time';
+  time.value = pending?.time ?? original?.time ?? '';
+  time.dir = 'ltr';
+  if (model.labels?.optionalTime) addField(form, model.labels.optionalTime, time);
   const summary = element('p', 'guest-muted');
   summary.setAttribute('role', 'status');
   const actions = element('div', 'guest-actions');
@@ -314,11 +329,11 @@ function showEditor(original, activityId = original?.activityId, fromButton, pen
   const cancel = button(copy.cancel, () => { form.remove(); editor = undefined; returnFocus?.focus(); });
   actions.append(save, cancel);
   form.append(summary, actions);
-  function selected() { return { activityId: options.value, date: dates.value, party: Number(party.value) }; }
+  function selected() { return { activityId: options.value, date: dates.value, party: Number(party.value), ...(time.value ? { time: time.value } : {}) }; }
   function updateReview() {
     const draft = selected();
     const issue = draftIssue(draft, model, state.drafts, original);
-    summary.textContent = issue ? copy[issue] : [...planFacts(model.activities.get(draft.activityId), draft), copy.verify].join(' · ');
+    summary.textContent = issue ? (model.labels?.[issue] ?? copy[issue]) : [...planFacts(model.activities.get(draft.activityId), draft), copy.verify].join(' · ');
     save.disabled = Boolean(issue);
   }
   function updateOptions(preferred) {
@@ -331,6 +346,7 @@ function showEditor(original, activityId = original?.activityId, fromButton, pen
   dates.addEventListener('change', () => updateOptions());
   options.addEventListener('change', updateReview);
   party.addEventListener('change', updateReview);
+  time.addEventListener('change', updateReview);
   form.addEventListener('submit', (event) => {
     event.preventDefault();
     const draft = selected();
@@ -396,6 +412,7 @@ function showTarget(hash = location.hash, scroll = true) {
   for (let disclosure = target.closest('details'); disclosure; disclosure = disclosure.parentElement?.closest('details')) {
     disclosure.open = true;
   }
+  if (target instanceof HTMLDetailsElement) target.open = true;
   if (scroll) target.scrollIntoView({ block: 'start' });
 }
 
@@ -442,7 +459,7 @@ async function navigate(url, kind, source) {
     const filterOpen = isSameTab && hub.querySelector('.guest-filters')?.open;
     const anchor = isSameTab ? scrollY : 0;
     const pending = isSameTab && editor ? {
-      date: editor.elements['plan-date'].value, activityId: editor.elements['plan-activity'].value, party: Number(editor.elements['plan-party'].value),
+      date: editor.elements['plan-date'].value, activityId: editor.elements['plan-activity'].value, party: Number(editor.elements['plan-party'].value), time: editor.elements['plan-time']?.value,
     } : undefined;
     const oldDraft = pending && state.drafts.find((draft) => draft.date === editor.dataset.editDate);
     applyDocumentLanguage(page);
@@ -463,7 +480,8 @@ async function navigate(url, kind, source) {
     else if (url.hash) {
       showTarget(url.hash);
       if (source?.matches('[data-guest-nav]')) {
-        hub.querySelector(':target')?.focus({ preventScroll: true });
+        const target = hub.querySelector(':target');
+        (target instanceof HTMLDetailsElement ? target.querySelector('summary') : target)?.focus({ preventScroll: true });
       }
     }
     else scrollTo(0, anchor);
@@ -520,29 +538,34 @@ if (hub) {
       filter.dispatchEvent(new Event('change', { bubbles: true }));
     } else if (control.hasAttribute('data-guest-filter')) {
       state.filters[control.name || control.dataset.guestFilter] = control.value;
-      persist(); syncFilters(); paintActivities();
+      exploreLimit = exploreBatch; persist(); syncFilters(); paintActivities();
     } else if (control.hasAttribute('data-guest-reset-filters')) {
       state.filters = {};
-      persist(); syncFilters(); paintActivities();
+      exploreLimit = exploreBatch; persist(); syncFilters(); paintActivities();
       hub.querySelector('.guest-filters > summary')?.focus();
     } else if (control.hasAttribute('data-guest-reset-local') && window.confirm(copy.resetConfirm)) {
       state = readLocal();
-      persist(); syncFilters(); paintActivities(); paintDrafts(); message(copy.reset);
-    } else if (control.hasAttribute('data-guest-next-idea')) {
-      const rows = [...hub.querySelectorAll('[data-activity]')].filter((row) => !row.hidden);
-      if (!rows.length) return;
-      const row = rows[(rows.findIndex((item) => item.dataset.activity === idea) + 1) % rows.length];
-      idea = row.dataset.activity;
-      const target = row.querySelector('summary,button,a') ?? row;
-      target.focus();
-      target.scrollIntoView({ block: 'nearest' });
+      exploreLimit = exploreBatch; persist(); syncFilters(); paintActivities(); paintDrafts(); message(copy.reset);
+    } else if (control.hasAttribute('data-guest-more-ideas')) {
+      const before = exploreLimit;
+      exploreLimit += exploreBatch;
+      const matching = paintActivities();
+      const first = matching[before];
+      first?.focus({ preventScroll: true });
+      first?.scrollIntoView({ block: 'nearest' });
     }
+  });
+  document.addEventListener('input', event => {
+    if (!(event.target instanceof HTMLInputElement) || !event.target.hasAttribute('data-guest-search') || !hub.contains(event.target)) return;
+    ideaSearch = event.target.value;
+    exploreLimit = exploreBatch;
+    paintActivities();
   });
   document.addEventListener('change', (event) => {
     const control = event.target;
     if (!(control instanceof HTMLSelectElement) || !control.hasAttribute('data-guest-filter') || !hub.contains(control)) return;
     state.filters[control.name || control.dataset.guestFilter] = control.value;
-    persist(); syncFilters(); paintActivities();
+    exploreLimit = exploreBatch; persist(); syncFilters(); paintActivities();
   });
   window.addEventListener('popstate', () => {
     const url = new URL(location.href);

@@ -68,6 +68,7 @@
     "public/ui/owner.css",
     "public/ui/stay-local.js",
     "public/ui/stay-messages.js",
+    "public/ui/stay-windows.js",
     "public/ui/stay.css",
     "public/ui/stay.js",
     "public/ui/style.css"

@@ -1,3 +1,4 @@
+import { guideCopy } from '../src/stay/guide-copy.ts';
 import { brandIcon as icon } from '../src/brand.ts';
 import { localDate, nextDate } from '../src/dates.ts';
 import { resolveContent } from '../src/i18n/content.ts';
@@ -138,7 +139,7 @@ export function workbench(view: OwnerView, csrf: string, trip: Seed, stops: Trip
       }).join('')}</ul></div>`).join('') : `<p>${e(copy.noEvents)}</p>`}
     <a class="owner-back" href="/owner/basics?kind=trip&amp;id=${e(id)}">${view.copy.tripDetails}</a></section>
     <section id="stops"><div class="owner-heading"><h2>${e(copy.stops)}</h2>
-    <a class="control owner-primary" href="/owner/stop?kind=trip&amp;id=${e(id)}">${e(copy.createStop)}</a></div>
+    <a class="control owner-primary" href="/owner/stop?kind=trip&amp;id=${e(id)}">${e(guideCopy(view.locale).stopInvite)}</a></div>
     ${stopRows ? `<ul class="owner-list">${stopRows}</ul>` : `<p>${e(copy.noStops)}</p>`}${sharedLinks(view,csrf,stops,links)}</section>
     ${proposalRows.length ? '' : repliesSection}
   </div>`, csrf, feedback ? { kind: 'status', text: feedback } : undefined);

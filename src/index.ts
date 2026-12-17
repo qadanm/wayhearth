@@ -132,10 +132,12 @@ function stayRootLinks(base: string, locale: Locale, trips: Awaited<ReturnType<t
   };
 }
 
-async function stayResponse(env: Env, stay: ResolvedStay, base: string, leaf: string, locale: Locale, now: Date, unavailable: () => Response, origin: string, installation?: InstallationConfig) {
+async function stayResponse(env: Env, stay: ResolvedStay, base: string, leaf: string, locale: Locale, now: Date, unavailable: () => Response, origin: string, installation?: InstallationConfig, idea?: string) {
   if (leaf === 'home/entry') {
     const entry = activeEntry(stay, now);
-    return entry ? response(renderEntry(entry, base, locale, origin, installation), 'text/html; charset=utf-8') : unavailable();
+    return guideAvailable(stay, now) && stay.member.entry
+      ? response(renderEntry(entry, base, locale, origin, installation), 'text/html; charset=utf-8', entry ? 200 : 404)
+      : unavailable();
   }
   const photo = /^home\/photos\/([a-zA-Z]+)\/([0-4])$/.exec(leaf);
   if (photo) {
@@ -178,7 +180,7 @@ async function stayResponse(env: Env, stay: ResolvedStay, base: string, leaf: st
   const catalog = withActivities ? await readActivityObservations(env.DB) : [];
   const weather = tab === 'today' && (!providers || providers.includes('nws')) ? await readStayForecast(env.DB, stay, trips, now) : null;
   const snapshot = await projectStay(stay, trips, catalog, locale, now, withActivities, weather);
-  return response(renderStay(snapshot, links, tab, origin, installation), 'text/html; charset=utf-8');
+  return response(renderStay(snapshot, links, tab, origin, installation, tab === 'explore' ? idea : undefined), 'text/html; charset=utf-8');
 }
 
 function requestLocale(request: Request, url: URL, installation?: InstallationConfig): Locale {
@@ -293,7 +295,7 @@ async function route(request: Request, env: Env, installation: InstallationConfi
     if (potentialStay.kind === 'unavailable') return unavailable();
     if (potentialStay.kind === 'stay') {
       if (installation?.modules.stays === false) return unavailable();
-      return await stayResponse(env, potentialStay.value, base, leaf, locale, now, unavailable, url.origin, installation);
+      return await stayResponse(env, potentialStay.value, base, leaf, locale, now, unavailable, url.origin, installation, url.searchParams.get('idea')?.slice(0, 96));
     }
     if (installation?.modules.trips === false) return unavailable();
     if (!postingReply && !tripLeaves.has(leaf)) return unavailable();

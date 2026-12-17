@@ -132,3 +132,48 @@ for (const control of demo.querySelectorAll('[data-share]')) {
     }
   });
 }
+
+const replyDemo = demo.querySelector('[data-demo-reply]');
+const replyKey = 'wayhearth-demo-stop';
+const replyChoices = ['Going', 'Maybe', 'Can’t go'];
+let trial = {};
+try {
+  const saved = JSON.parse(sessionStorage.getItem(replyKey) ?? '{}');
+  trial = { moved: saved?.moved === true, proposed: saved?.proposed === true, choice: replyChoices.includes(saved?.choice) ? saved.choice : null };
+} catch {}
+
+function paintReply() {
+  const time = trial.moved ? '4:00 PM' : '3:00 PM';
+  const timestamp = trial.moved ? '2027-05-08T16:00:00-07:00' : '2027-05-08T15:00:00-07:00';
+  for (const node of [replyDemo.querySelector('[data-demo-stop-time]'), demo.querySelector('[data-demo-stop-event] time')]) {
+    node.textContent = time;
+    node.dateTime = timestamp;
+  }
+  const event = demo.querySelector('[data-demo-stop-event]');
+  event.dataset.start = trial.moved ? '20270508T230000Z' : '20270508T220000Z';
+  event.dataset.end = trial.moved ? '20270509T010000Z' : '20270509T000000Z';
+  demo.querySelector('[data-demo-stop-detail]').textContent = trial.moved ? 'Meet near the harbor from 4 to 6 PM.' : 'Meet near the harbor from 3 to 5 PM.';
+  demo.querySelector('#friends .demo-next h3').textContent = 'Free to meet after ' + (trial.moved ? '4 PM' : '3 PM');
+  replyDemo.querySelector('[data-demo-reply-status]').textContent = trial.choice ? 'Reply saved. ' + trial.choice + '.'
+    : trial.moved ? 'The time changed on this same link. Reply again for 4:00 PM.'
+    : trial.proposed ? 'Suggestion sent in the demo. Switch to organizer to publish it.' : '';
+  for (const button of replyDemo.querySelectorAll('[data-demo-choice]')) {
+    button.setAttribute('aria-pressed', String(button.dataset.demoChoice === trial.choice));
+  }
+  replyDemo.querySelector('[data-demo-propose]').hidden = trial.moved === true;
+  replyDemo.querySelector('[data-demo-host]').hidden = !trial.proposed || trial.moved === true;
+  replyDemo.querySelector('[data-demo-reset]').hidden = !trial.moved && !trial.proposed && !trial.choice;
+  try { sessionStorage.setItem(replyKey, JSON.stringify(trial)); } catch {}
+}
+replyDemo.hidden = false;
+paintReply();
+replyDemo.addEventListener('click', event => {
+  const control = event.target.closest('button');
+  if (!control) return;
+  if (control.dataset.demoChoice) trial.choice = control.dataset.demoChoice;
+  else if (control.hasAttribute('data-demo-propose')) trial.proposed = true;
+  else if (control.hasAttribute('data-demo-publish')) trial = { moved: true };
+  else if (control.hasAttribute('data-demo-reset')) trial = {};
+  paintReply();
+  if (control.hasAttribute('data-demo-publish') || control.hasAttribute('data-demo-reset')) replyDemo.querySelector('[data-demo-choice]').focus();
+});

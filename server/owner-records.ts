@@ -261,8 +261,7 @@ export function starter(kind: ShareKind, fields: Fields, now: Date, modules: Mod
   }, modules, locales);
 }
 
-export function guideStarter(fields: Fields, modules: Modules, locales: AuthoredLocales, previous?: HomeProfile) {
-  const sections = previous?.sections ?? [];
+function revisedSections(fields: Fields, locales: AuthoredLocales, sections: HomeProfile['sections']) {
   const key = fields.section ?? 'arrivalAndAccess';
   const target = homeKeys.find(value => value === key);
   if (!target) throw new Error('Unknown guide section.');
@@ -281,10 +280,38 @@ export function guideStarter(fields: Fields, modules: Modules, locales: Authored
     title: localizedFields(fields, 'title', locales, saved?.title),
     body: localizedFields(fields, 'notes', locales, saved?.body),
   };
+  return saved ? sections.map(section => section === saved ? update : section) : [...sections, update];
+}
+
+export function guideStarter(fields: Fields, modules: Modules, locales: AuthoredLocales, previous?: HomeProfile) {
   return normalizedDocument('guide', {
     ...previous, id: previous?.id ?? `guide-${randomUUID().slice(0, 12)}`,
-    sections: saved ? sections.map(section => section === saved ? update : section) : [...sections, update],
+    sections: revisedSections(fields, locales, previous?.sections ?? []),
   }, modules, locales);
+}
+
+export function reviseGuestGuide(saved: StayImport, fields: Fields, modules: Modules, locales: AuthoredLocales) {
+  const home = saved.member.home;
+  const sections = revisedSections(fields, locales, home?.sections ?? []);
+  return normalizedDocument('stay', { ...saved, member: { ...saved.member, home: { ...home, sections } } }, modules, locales);
+}
+
+export function reviseBusyWindow(saved: StayImport, fields: Fields, modules: Modules, locales: AuthoredLocales) {
+  const current = [...saved.stay.busy ?? []];
+  const index = fields.row === 'new' ? current.length : /^[0-9]{1,3}$/.test(fields.row ?? '') ? Number(fields.row) : -1;
+  if (index < 0 || index >= current.length && fields.row !== 'new') throw new Error('Unknown busy window.');
+  if (fields.action === 'remove-busy-row') {
+    if (index >= current.length) throw new Error('Unknown busy window.');
+    current.splice(index, 1);
+  } else {
+    const { timeZone } = saved.stay;
+    const start = localClockInstant(fields.busyStart ?? '', timeZone);
+    const end = localClockInstant(fields.busyEnd ?? '', timeZone);
+    if (!start || !end) throw new Error('Choose valid local times.');
+    current[index] = { ...current[index], start: start.replace('.000Z', 'Z'), end: end.replace('.000Z', 'Z') };
+    current.sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
+  }
+  return normalizedDocument('stay', { ...saved, stay: { ...saved.stay, busy: current } }, modules, locales);
 }
 
 export function reviseEntry(saved: StayImport, fields: Fields, modules: Modules, locales: AuthoredLocales) {
@@ -313,7 +340,9 @@ export async function reviseBasics(sql: Sql, kind: ShareKind, data: RecordType, 
   if (guide && !await record(sql, 'guide', guide)) throw new Error('The selected home guide is missing.');
   return normalizedDocument('stay', {
     schemaVersion: 1,
-    stay: { ...stay, title: localizedFields(fields, 'title', locales, stay.title), area: localizedFields(fields, 'area', locales, stay.area), homeProfileId: guide || undefined },
+    stay: { ...stay, title: localizedFields(fields, 'title', locales, stay.title), area: localizedFields(fields, 'area', locales, stay.area), homeProfileId: guide || undefined,
+      countryCode: fields.countryCode === undefined ? stay.countryCode : fields.countryCode.trim().toUpperCase() || undefined,
+      transitGuide: fields.transitGuide === undefined ? stay.transitGuide : fields.transitGuide || undefined },
     member: { ...member, displayName: localizedFields(fields, 'guest', locales, member.displayName) }, trips,
   }, modules, locales);
 }

@@ -1,3 +1,4 @@
+import { guideCopy } from './stay/guide-copy.ts';
 import { interactionCopy, interactionLocale, interactionMessageLocale } from './i18n/trip-interaction.ts';
 import { replyChoices } from './trip-collaboration.ts';
 import type { ReplyControl, TripReplyView } from './trip-collaboration.ts';
@@ -264,7 +265,7 @@ function nextSummary(item: PublicItem, model: TripSnapshot, showArrival = false)
   return parts.join(" · ");
 }
 
-function heroPanel(model: TripSnapshot, item: PublicItem | undefined, dayLink: (day: string) => string, { showDate = true, showArrival = false, showStatus = true, replyAction = '' } = {}): string {
+function heroPanel(model: TripSnapshot, item: PublicItem | undefined, dayLink: (day: string) => string, { showDate = true, showArrival = false, showStatus = true, replyAction = '', jumpText = '' } = {}): string {
   const { locale } = model;
   const copy = uiCopy(locale);
   const after = model.phase === "after";
@@ -276,19 +277,19 @@ function heroPanel(model: TripSnapshot, item: PublicItem | undefined, dayLink: (
     : undefined;
   const liveLabel = model.live.state === "current" ? copy.liveCurrent
     : model.live.state === "stale" ? copy.liveStale : model.live.state === "unavailable" ? copy.liveUnavailable : copy.liveScheduled;
-  const heading = after ? copy.schedule : showArrival ? copy.arrival : copy.next;
+  const heading = after ? copy.schedule : showArrival ? copy.arrival : item && item.date < model.startDate ? guideCopy(locale).beforeTrip : copy.next;
   return `<div class="hero">
       <div class="hero-top"><h2 id="next-label">${heading}</h2>
-        ${showDate ? `<p class="hero-today">${copy.today} · <time datetime="${model.today}">${escapeHtml(dayLabel(model.today, locale))}</time></p>` : ""}</div>
+        ${showDate && item?.date === model.today ? `<p class="hero-today">${copy.today} · <time datetime="${model.today}">${escapeHtml(dayLabel(model.today, locale))}</time></p>` : ""}</div>
       <div class="hero-main">
         <span class="hero-glyph">${icon(item && !after ? itemIcon(item.kind) : "calendar")}</span>
         <div><p class="hero-title">${inlineText(itemTitle, locale)}</p>
-          <p class="hero-detail">${itemDetails}${item && !after ? ` · ${flag(item, copy)}` : ""}</p></div>
+          <p class="hero-detail">${itemDetails}${item && !after && !showArrival ? ` · ${flag(item, copy)}` : ""}</p></div>
       </div>
       ${follow ? `<p class="hero-follow"><strong>${copy.then}</strong> · ${inlineText(follow.title, locale)} · ${follow.estimate?.arrivalEarliest && follow.estimate.arrivalLatest ? range(follow.estimate.arrivalEarliest, follow.estimate.arrivalLatest, model.timeZone, locale) : itemWhen(follow, model)}${follow.confidence === "estimate" ? ` · ${copy.estimate}` : ""}</p>` : ""}
       ${after || !(showStatus || item || replyAction) ? "" : `<div class="hero-status">
         ${showStatus ? `<p>${icon(model.live.state === "current" ? "signal" : "clock")}${liveLabel}</p>` : ''}
-        ${replyAction || (item ? `<a class="hero-jump" href="${safeLink(dayLink(item.date), true)}">${copy.viewDay}${icon("next")}</a>` : "")}
+        ${replyAction || (item ? `<a class="hero-jump" href="${safeLink(dayLink(item.date), true)}">${jumpText || copy.viewDay}${icon("next")}</a>` : "")}
       </div>`}
     </div>`;
 }
@@ -413,6 +414,7 @@ function copyControl(id: string, url: string, label: string, copy: UiCopy): stri
 function tools(model: TripSnapshot, links: TripLinks, installation?: InstallationConfig, scoped = false): string {
   const copy = uiCopy(model.locale);
   const shareUrl = scoped ? `/invite/trip?lang=${encodeURIComponent(model.locale)}#${links.page.slice(1)}` : links.stayPage ?? links.page;
+  const guide = guideCopy(model.locale);
   return `<section class="trip-tools" aria-label="${copy.tripActions}">
     <details class="tool-panel" id="calendar-panel">
       <summary><h3>${copy.calendar}</h3>${icon("chevron")}</summary>
@@ -421,16 +423,16 @@ function tools(model: TripSnapshot, links: TripLinks, installation?: Installatio
           <h4>${copy.calendarSubscribe}</h4>
           <p>${copy.calendarSubscribeDetail}</p>
           <div class="tool-actions">
-            <a class="control" href="${safeLink(links.calendar)}" data-webcal>${copy.calendarLaunch}</a>
+            <a class="control" href="${safeLink(links.calendar)}" data-webcal>${escapeHtml(guide.subscribeUpdates)}</a>
             ${copyControl("calendar-link", links.calendar, copy.calendarCopy, copy)}
           </div>
           <p>${copy.calendarPaste}</p>
         </div>
-        <div class="tool-group"><div class="tool-actions"><a class="control" href="${safeLink(links.calendarDownload)}">${copy.calendarDownload}</a></div><p>${copy.calendarDownloadDetail}</p></div>
+        <div class="tool-group"><div class="tool-actions"><a class="control" href="${safeLink(links.calendarDownload)}">${escapeHtml(guide.importOnce)}</a></div><p>${copy.calendarDownloadDetail}</p></div>
         ${links.optionalCalendar && links.optionalCalendarDownload ? `<div class="tool-group">
           <h4>${installation ? copy.alternateCalendar : copy.calendarOptional}</h4><p>${installation ? copy.alternateCalendarDetail : copy.calendarOptionalDetail}</p>
           <div class="tool-actions">
-            <a class="control" href="${safeLink(links.optionalCalendar)}" data-webcal>${copy.calendarLaunch}</a>
+            <a class="control" href="${safeLink(links.optionalCalendar)}" data-webcal>${escapeHtml(guide.subscribeUpdates)}</a>
             ${copyControl("optional-calendar-link", links.optionalCalendar, copy.calendarCopy, copy)}
             <a class="control" href="${safeLink(links.optionalCalendarDownload)}">${installation ? copy.alternateDownload : copy.calendarOptionalDownload}</a>
           </div>
@@ -522,9 +524,9 @@ function documentPage(locale: Locale, page: string, attributes: string, body: st
 </html>`;
 }
 
-export function renderTripAgenda(model: TripSnapshot, installation?: InstallationConfig): string {
+export function renderTripAgenda(model: TripSnapshot, installation?: InstallationConfig, showAvailability = true): string {
   const items = mainItems(model);
-  return `${availability(model, items)}${optionalTrip(model, installation)}${itinerary(model, items, model.phase === "after" ? undefined : nextItem(model, items))}`;
+  return `${showAvailability ? availability(model, items) : ""}${optionalTrip(model, installation)}${itinerary(model, items, model.phase === "after" ? undefined : nextItem(model, items))}`;
 }
 
 export function renderTripNext(model: TripSnapshot, plan: string): string {
@@ -538,7 +540,7 @@ export function renderTripArrival(model: TripSnapshot, plan: string, arrivalDate
     ? [{ item, time: Date.parse(item.flight.scheduledArrival) }]
     : []).sort((a, b) => b.time - a.time)[0]?.item;
   if (!arrival) return "";
-  return `<section class="next-region" aria-labelledby="next-label">${heroPanel(model, arrival, day => `${plan}#day-${day}`, { showDate: false, showArrival: true })}</section>`;
+  return `<section class="next-region" aria-labelledby="next-label">${heroPanel(model, arrival, day => `${plan}#day-${day}`, { showDate: false, showArrival: true, jumpText: escapeHtml(guideCopy(model.locale).arrivalPickup) })}</section>`;
 }
 
 export function renderTrip(model: TripSnapshot, links: TripLinks, origin?: string, installation?: InstallationConfig, replies?: TripReplyView): string {
@@ -559,7 +561,6 @@ export function renderTrip(model: TripSnapshot, links: TripLinks, origin?: strin
         ${hero(model, next, links, replies)}
         ${replies ? '' : `<nav class="trip-shortcuts" aria-label="${copy.tripActions}">
           <a href="#itinerary">${icon('plan')}${copy.schedule}</a>
-          <a href="#calendar-panel">${icon('calendar')}${copy.calendar}</a>
           ${model.optional.length && model.optionalDate ? `<a href="#optional">${icon('map')}${installation ? copy.alternateHeading : copy.optionalHeading}</a>` : ''}
         </nav>`}
         ${availability(model, items)}
@@ -576,7 +577,7 @@ export function renderUnavailable(locale: Locale, page = "/", origin?: string, i
   const copy = uiCopy(locale);
   return documentPage(locale, page, 'data-available="false"', `<main class="frame" id="itinerary">
     <section class="unavailable"><span class="mark">${icon("calendar")}</span>
-      <h1>${copy.unavailable}</h1><p>${copy.unavailableDetail}</p>
+      <h1>${copy.unavailable}</h1><p>${escapeHtml(guideCopy(locale).askForLink)}</p>
       <a class="control" href="${safeLink(languageUrl(page, locale))}" data-retry>${copy.retry}</a>
     </section>
   </main>`, false, origin, installation);

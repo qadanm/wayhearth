@@ -1,5 +1,5 @@
 import { homeKeys, type HomeKey } from '../src/stay/model.ts';
-import { maxGuideSteps } from '../src/stay/guide.ts';
+import { guidePhoto, maxGuideSteps } from '../src/stay/guide.ts';
 import { guideCopy } from '../src/stay/guide-copy.ts';
 import { stayCopy } from '../src/stay/copy.ts';
 import { localClockValue } from '../src/trip-collaboration.ts';
@@ -108,7 +108,14 @@ export function startForm(view: OwnerView, csrf: string, kind: 'trip' | 'stay', 
     + submit(copy.save, 'create', true))}</section>`;
 }
 
-export function newGuidePage(view: OwnerView, csrf: string, saved?: { guide: HomeProfile; revision: string }, chosen?: string) {
+type EditorFeedback = { kind: 'status' | 'alert'; text: string };
+
+export function stayGuidePath(id: string, locale: Locale, topic?: string) {
+  return '/owner/stay-guide?' + new URLSearchParams({ kind: 'stay', id, lang: locale, ...(topic ? { section: topic } : {}) });
+}
+
+export function newGuidePage(view: OwnerView, csrf: string, saved?: { guide: HomeProfile; revision: string; guest?: boolean }, chosen?: string,
+  input?: Fields, feedback?: EditorFeedback) {
   const { copy } = view;
   const labels = guideCopy(view.locale);
   const stayLabels = stayCopy(view.locale);
@@ -120,30 +127,35 @@ export function newGuidePage(view: OwnerView, csrf: string, saved?: { guide: Hom
   const key = homeKeys.find(value => value === chosen) ?? 'arrivalAndAccess';
   const savedSection = saved?.guide.sections.find(({ key: section }) => key === section);
   const identity = saved ? hidden('id', saved.guide.id) + hidden('version', saved.revision) : '';
+  const guest = saved?.guest === true;
+  const submitted = (prefix: string, previous?: Localized) => input ?? (previous ? valueFields(prefix, previous) : undefined);
   const tabs = saved ? `<nav class="owner-guide-topics" aria-label="${escape(labels.guideSection)}">${homeKeys.map(topic => {
     const existing = saved.guide.sections.find(section => section.key === topic);
     const title = existing && resolveContent(existing.title, view.locale, view.fallbackLocale)?.text;
-    return `<a href="/owner/basics?kind=guide&amp;id=${encodeURIComponent(saved.guide.id)}&amp;section=${topic}&amp;lang=${encodeURIComponent(view.locale)}"${topic === key ? ' aria-current="page"' : ''}>${escape(title ?? sectionLabels[topic])}</a>`;
+    return `<a href="${escape(guest ? stayGuidePath(saved.guide.id, view.locale, topic) : '/owner/basics?' + new URLSearchParams({kind:'guide', id:saved.guide.id, section:topic, lang:view.locale}))}"${topic === key ? ' aria-current="page"' : ''}>${escape(title ?? sectionLabels[topic])}</a>`;
   }).join('')}</nav>` : '';
   const steps = Array.from({ length: maxGuideSteps }, (_, index) => {
     const step = savedSection?.steps?.[index];
     const title = `${labels.step} ${new Intl.NumberFormat(view.locale).format(index + 1)}`;
-    return `<details class="owner-guide-step"><summary>${escape(title)}${step?.photo ? ` · ${escape(labels.savedPhoto)}` : ''}</summary>
-      ${translations(view, title, 'step' + index, false, step && valueFields('step' + index, step.text), true)}
+    const photo = input?.['photo' + index] ?? '';
+    const validPhoto = photo && guidePhoto(photo) ? photo : '';
+    const open = input && (validPhoto || view.enabledLocales.some(locale => input[translationField('step' + index, locale)]));
+    return `<details class="owner-guide-step"${open ? ' open' : ''}><summary>${escape(title)}${step?.photo ? ` · ${escape(labels.savedPhoto)}` : ''}</summary>
+      ${translations(view, title, 'step' + index, false, submitted('step' + index, step?.text), true)}
       <label>${escape(labels.photo)}<input type="file" accept="image/*" data-guide-file></label>
-      ${hidden('photo' + index, '')}
-      ${step?.photo ? `<label class="owner-checkbox"><input type="checkbox" name="removePhoto${index}">${escape(labels.removePhoto)}</label>` : ''}
+      ${hidden('photo' + index, validPhoto)}
+      ${step?.photo ? `<label class="owner-checkbox"><input type="checkbox" name="removePhoto${index}"${input?.['removePhoto' + index] === 'on' ? ' checked' : ''}>${escape(labels.removePhoto)}</label>` : ''}
       </details>`;
   }).join('');
-  return shell(view, `<a class="owner-back" href="/owner">${copy.back}</a><section><h1>${saved ? copy.guide : copy.newGuide}</h1>
-    <p>${escape(labels.arrivalGuide)}</p>${tabs}
-    ${form(csrf, hidden('kind', 'guide') + hidden('section', key) + hidden('editSteps', 'on') + identity
-    + translations(view, copy.guideTitle, 'title', true, savedSection && valueFields('title', savedSection.title))
-    + translations(view, sectionLabels[key], 'notes', true, savedSection && valueFields('notes', savedSection.body), true)
+  return shell(view, `<a class="owner-back" href="/owner">${copy.back}</a><section><h1>${guest ? escape(labels.editGuestGuide) : saved ? copy.guide : copy.newGuide}</h1>
+    <p>${escape(guest ? labels.privateGuideHelp : labels.arrivalGuide)}</p>${tabs}
+    ${form(csrf, hidden('kind', guest ? 'stay' : 'guide') + hidden('section', key) + hidden('editSteps', 'on') + identity
+    + translations(view, copy.guideTitle, 'title', true, submitted('title', savedSection?.title))
+    + translations(view, sectionLabels[key], 'notes', true, submitted('notes', savedSection?.body), true)
     + `<p>${escape(labels.guidePhotoHelp)}</p>` + steps + `<p role="alert" data-guide-photo-error hidden>${escape(labels.photoFailed)}</p>`
-    + submit(copy.save, 'create-guide', true), 'owner-guide-form')}</section>
-    ${saved ? `<p><a href="/owner/edit?kind=guide&amp;id=${encodeURIComponent(saved.guide.id)}">${copy.advanced}</a></p>` : ''}
-    <script src="/ui/guide-editor.js" type="module"></script>`, csrf);
+    + submit(copy.save, guest ? 'save-guest-guide' : 'create-guide', true), 'owner-guide-form')}</section>
+     ${saved && !guest ? `<p><a href="/owner/edit?kind=guide&amp;id=${encodeURIComponent(saved.guide.id)}">${copy.advanced}</a></p>` : ''}
+    <script src="/ui/guide-editor.js" type="module"></script>`, csrf, feedback);
 }
 
 function valueFields(prefix: string, value: Localized): Fields {
@@ -152,7 +164,7 @@ function valueFields(prefix: string, value: Localized): Fields {
 
 const translationAttribute = (locale?: Locale) => locale ? ` lang="${escape(locale)}" dir="${packPresentation(locale).direction}"` : '';
 
-export function basicsPage(view: OwnerView, csrf: string, kind: 'trip' | 'stay', id: string, version: string, data: RecordType, guides: Library) {
+export function basicsPage(view: OwnerView, csrf: string, kind: 'trip' | 'stay', id: string, version: string, data: RecordType, guides: Library, input?: Fields, feedback?: EditorFeedback) {
   const { copy, locale, fallbackLocale } = view;
   const info = hidden('kind', kind) + hidden('id', id) + hidden('version', version);
   const headings = `<a class="owner-back" href="/owner">${copy.back}</a><h1>${kind === 'trip' ? copy.tripDetails : copy.stayDetails}</h1>`;
@@ -180,16 +192,34 @@ export function basicsPage(view: OwnerView, csrf: string, kind: 'trip' | 'stay',
     + `<p><bdi>${escape(stay.timeZone)}</bdi></p>`
     + (entry ? `<label class="owner-checkbox"><input type="checkbox" name="clearEntry">${escape(guide.clearEntry)}</label>` : '')
     + submit(copy.save, 'save-entry'))}</details>`;
-  const busyForm = `<details class="owner-guide-step"><summary>${escape(guide.busyWindows)}</summary><p>${escape(guide.busyImport)}</p>${form(csrf, info
-    + `<label>${escape(guide.busyIntervals)}<textarea name="busy" rows="6" required dir="ltr" spellcheck="false">${escape(JSON.stringify(stay.busy ?? [], null, 2))}</textarea></label>`
-    + submit(copy.save, 'save-busy'))}</details>`;
+  const busyRow = (row: string, block?: NonNullable<typeof stay.busy>[number]) => {
+    const submitted = input?.row === row;
+    const start = submitted ? input?.busyStart : block && localClockValue(block.start, stay.timeZone);
+    const end = submitted ? input?.busyEnd : block && localClockValue(block.end, stay.timeZone);
+    const summary = block ? `${localDateLabel(localDate(block.start, stay.timeZone), locale, 'long')} · ${localTimeLabel(block.start, stay.timeZone, locale)} – ${localTimeLabel(block.end, stay.timeZone, locale)}` : guide.addBusy;
+    return `<details class="owner-busy-row"${submitted ? ' open' : ''}><summary>${escape(summary)}${block?.label ? ` · ${escape(resolveContent(block.label, locale, view.fallbackLocale)?.text ?? '')}` : ''}</summary>
+      ${form(csrf, info + hidden('row', row)
+        + label(guide.busyStart, 'busyStart', 'datetime-local', start)
+        + label(guide.busyEnd, 'busyEnd', 'datetime-local', end)
+        + `<div class="owner-actions">${submit(copy.save, 'save-busy-row', true)}${block ? `<button class="control" type="submit" name="action" value="remove-busy-row" formnovalidate>${escape(guide.removeBusy)}</button>` : ''}</div>`)}
+      </details>`;
+  };
+  const busyForm = `<details class="owner-guide-step" id="host-busy"${input?.action?.includes('busy') ? ' open' : ''}><summary>${escape(guide.busyWindows)}</summary>
+    <p><bdi>${escape(stay.timeZone)}</bdi></p>${(stay.busy ?? []).map((block, index) => busyRow(String(index), block)).join('')}${busyRow('new')}
+    <details class="owner-busy-row"${input?.busy !== undefined ? ' open' : ''}><summary>${escape(guide.importBusy)}</summary>
+      <p>${escape(guide.busyImport)}</p>${form(csrf, info
+        + `<label>${escape(guide.busyIntervals)}<textarea name="busy" rows="6" required dir="ltr" spellcheck="false">${escape(input?.busy ?? JSON.stringify(stay.busy ?? [], null, 2))}</textarea></label>`
+        + submit(copy.save, 'save-busy'))}</details></details>`;
   const selected = `<label>${copy.chooseGuide}<select name="guide"><option value="">${copy.noGuide}</option>${guides.filter((guide) => guide.kind === 'guide').map((guide) =>
     `<option value="${escape(guide.id)}"${guide.id === stay.homeProfileId ? ' selected' : ''}${translationAttribute(guide.nameLocale)}>${escape(guide.name)}</option>`).join('')}</select></label>`;
   return shell(view, headings + `<section>${form(csrf, info
     + translations(view, copy.stayName, 'title', true, valueFields('title', stay.title))
     + translations(view, copy.guestName, 'guest', true, valueFields('guest', member.displayName))
     + translations(view, copy.area, 'area', true, valueFields('area', stay.area))
-    + selected + submit(copy.save, 'basics', true))}</section>` + entryForm + busyForm + advanced, csrf);
+    + label(guide.countryCode, 'countryCode', 'text', stay.countryCode ?? '', false, 2)
+    + `<label>${escape(guide.transitGuide)}<select name="transitGuide"><option value="">${escape(guide.autoTransit)}</option><option value="la-metro"${stay.transitGuide === 'la-metro' ? ' selected' : ''}>${escape(stayCopy(locale).laMetro)}</option><option value="none"${stay.transitGuide === 'none' ? ' selected' : ''}>${escape(guide.noTransit)}</option></select></label>`
+    + selected + submit(copy.save, 'basics', true))}
+    <p><a class="control" href="${escape(stayGuidePath(id, locale))}">${escape(guide.editGuestGuide)}</a></p></section>` + entryForm + busyForm + advanced, csrf, feedback);
 }
 
 function displayKind(copy: OwnerCopy, kind: RecordKind) {
@@ -204,7 +234,7 @@ export function libraryPage(view: OwnerView, csrf: string, records: Library, lin
     const edit = `<a class="control" href="/owner/basics?kind=${kind}&amp;id=${encodeURIComponent(id)}">${kind === 'trip' ? copy.tripDetails : copy.edit}</a>`;
     const preview = kind === 'guide' ? '' : form(csrf, hidden('kind', kind) + hidden('id', id)
       + (audiences.length ? `<label>${copy.view}<select name="role">${audiences.map((entry) => `<option value="${escape(entry.id)}"${translationAttribute(entry.labelLocale)}>${escape(entry.label)}</option>`).join('')}</select></label>` : '')
-      + submit(copy.preview, 'preview'));
+      + submit(kind === 'trip' ? escape(guideCopy(view.locale).shareSchedule) : copy.preview, 'preview'));
     const title = `<div><span class="owner-subtitle">${displayKind(copy, kind)}</span><strong>${inlineText(name, view.locale, nameLocale)}</strong></div>`;
     return kind === 'trip' ? `<li class="owner-trip-row">${title}
       <a class="control owner-primary" href="/owner/trip?kind=trip&amp;id=${encodeURIComponent(id)}" lang="${interactionLocale(view.locale)}">${escape(interaction.tripPlan)}</a>
@@ -285,9 +315,9 @@ export function previewPage(view: OwnerView, csrf: string, preview: RecipientPre
     + hidden('preview', actionKey) + (preview.stopId ? hidden('stop', preview.stopId) : '') + label(copy.expires, 'expires', 'date', defaultExpiry) + `<p>${copy.expiresHelp}</p>` + submit(copy.confirm, 'issue', true));
   return shell(view, `${heading}<section><h2>${copy.scheduled}</h2>${events(preview.schedule, preview.data.timeZone, view)}</section>
     ${preview.optional.length ? `<section><h2>${copy.optional}</h2>${events(preview.optional, preview.data.timeZone, view)}</section>` : ''}
-    ${home ? `<section><h2>${copy.home}</h2>${home.sections.length ? `<ul class="owner-list">${home.sections.map(section => `<li><div><strong>${escape(section.title)}</strong><p>${escape(section.body)}</p></div></li>`).join('')}</ul>` : `<p>${copy.noDetails}</p>`}</section>` : ''}
+    ${home ? `<section><div class="owner-heading"><h2>${copy.home}</h2><a class="control" href="${escape(stayGuidePath(preview.id, locale))}">${escape(guideCopy(locale).editGuestGuide)}</a></div>${home.sections.length ? `<ul class="owner-list">${home.sections.map(section => `<li><div><strong>${escape(section.title)}</strong><p>${escape(section.body)}</p></div></li>`).join('')}</ul>` : `<p>${copy.noDetails}</p>`}</section>` : ''}
     <details><summary>${copy.data}</summary><pre dir="ltr">${escape(JSON.stringify(preview.data, null, 2))}</pre></details>
-    <section class="owner-share"><h2>${copy.choose}</h2><p>${copy.forwarding}</p>${preview.stopId ? `<p lang="${interactionLocale(locale)}">${escape(interactionCopy(locale).groupHelp)}</p>` : ''}${shareForm}</section>`, csrf);
+    <section class="owner-share"><h2>${copy.choose}</h2><p>${copy.forwarding}</p>${preview.stopId ? `<p lang="${interactionLocale(locale)}">${escape(interactionCopy(locale).groupHelp)}</p>` : preview.kind === 'trip' ? `<p>${escape(guideCopy(locale).readOnlyShare)}</p>` : ''}${shareForm}</section>`, csrf);
 }
 
 export function issuedPage(view: OwnerView, csrf: string, link: string, invitation?: string) {
