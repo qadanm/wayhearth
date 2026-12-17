@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.0
+
+- Share the read-only Friends itinerary from the trip. It opens with trip dates, the next shared plan, time together, and calendar options.
+- Give the Friends link its own title and add meeting directions to timed plans. The organizer previews the recipient’s scope before issuing a link.
+- Use the same group-chat URL in the viewer SDK. Existing viewer URLs, calendar feeds, and reply-enabled stop invitations continue to work.
+- Open the sample trip directly from the project homepage and follow the same sharing flow in the setup guide.
+
 ## 0.4.0
 
 - Keep emergency and transit guidance consistent across installed languages.

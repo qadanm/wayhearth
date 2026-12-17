@@ -12,7 +12,7 @@ import { brandIcon, brandIcons, brandIdentity, brandPicture, inviteImage } from 
 import { localDate } from '../src/dates.ts';
 import { resolveContent } from '../src/i18n/content.ts';
 import { localDateLabel, localTimeLabel } from '../src/i18n/format.ts';
-import { interactionCopy, interactionLocale, interactionMessageLocale } from '../src/i18n/trip-interaction.ts';
+import { interactionCopy, interactionLocale } from '../src/i18n/trip-interaction.ts';
 import { packPresentation } from '../src/i18n/runtime.ts';
 import { escapeHtml as escape, inlineText } from '../src/view.ts';
 import type { OwnerCopy } from './owner-copy.ts';
@@ -175,10 +175,12 @@ export function basicsPage(view: OwnerView, csrf: string, kind: 'trip' | 'stay',
       const value = resolveContent(greeting, locale, fallbackLocale);
       return `<option value="${escape(id)}"${id === 'traveler' ? ' selected' : ''}${translationAttribute(value?.locale)}>${escape(value?.text ?? id)}</option>`;
     }).join('')}</select></label>`;
-    return shell(view, headings + `<section>${form(csrf, info + translations(view, copy.planName, 'title', true, valueFields('title', trip.trip.title)) + submit(copy.save, 'basics', true))}</section>
+    return shell(view, headings + `<section>${form(csrf, info + translations(view, copy.planName, 'title', true, input ?? valueFields('title', trip.trip.title))
+    + translations(view, guideCopy(locale).friendsTitle, 'friendsTitle', false, input ?? (trip.trip.friendsTitle && valueFields('friendsTitle', trip.trip.friendsTitle)))
+    + submit(copy.save, 'basics', true))}</section>
     <section><h2>${copy.addPlan}</h2>${form(csrf, info + translations(view, copy.firstEvent, 'event')
     + label(copy.activityDate, 'day', 'date', trip.trip.travelStartLocalDate) + selected
-    + `<label class="owner-checkbox"><input type="checkbox" name="optional">${copy.optionalDay}</label>` + submit(copy.addPlan, 'new-day-plan', true))}</section>` + advanced, csrf);
+    + `<label class="owner-checkbox"><input type="checkbox" name="optional">${copy.optionalDay}</label>` + submit(copy.addPlan, 'new-day-plan', true))}</section>` + advanced, csrf, feedback);
   }
   const { stay, member } = data as StayImport;
   const guide = guideCopy(locale);
@@ -230,17 +232,12 @@ function displayKind(copy: OwnerCopy, kind: RecordKind) {
 export function libraryPage(view: OwnerView, csrf: string, records: Library, links: Links, feedback?: string, today?: Awaited<ReturnType<typeof organizerToday>>) {
   const { copy, modules } = view;
   const interaction = interactionCopy(view.locale);
-  const row = ({ kind, id, name, nameLocale, audiences }: Library[number]) => {
+  const row = ({ kind, id, name, nameLocale }: Library[number]) => {
     const edit = `<a class="control" href="/owner/basics?kind=${kind}&amp;id=${encodeURIComponent(id)}">${kind === 'trip' ? copy.tripDetails : copy.edit}</a>`;
-    const preview = kind === 'guide' ? '' : form(csrf, hidden('kind', kind) + hidden('id', id)
-      + (audiences.length ? `<label>${copy.view}<select name="role">${audiences.map((entry) => `<option value="${escape(entry.id)}"${translationAttribute(entry.labelLocale)}>${escape(entry.label)}</option>`).join('')}</select></label>` : '')
-      + submit(kind === 'trip' ? escape(guideCopy(view.locale).shareSchedule) : copy.preview, 'preview'));
     const title = `<div><span class="owner-subtitle">${displayKind(copy, kind)}</span><strong>${inlineText(name, view.locale, nameLocale)}</strong></div>`;
     return kind === 'trip' ? `<li class="owner-trip-row">${title}
-      <a class="control owner-primary" href="/owner/trip?kind=trip&amp;id=${encodeURIComponent(id)}" lang="${interactionLocale(view.locale)}">${escape(interaction.tripPlan)}</a>
-      <details class="owner-trip-options"><summary lang="${interactionMessageLocale(view.locale, 'tripSettingsAndLinks')}">${escape(interaction.tripSettingsAndLinks)}${brandIcon('chevron')}</summary>
-        <div class="owner-actions">${edit}${preview}</div></details></li>` :
-      `<li>${title}<div class="owner-actions">${edit}${preview}</div></li>`;
+      <a class="control owner-primary" href="/owner/trip?kind=trip&amp;id=${encodeURIComponent(id)}" lang="${interactionLocale(view.locale)}">${escape(interaction.tripPlan)}</a></li>` :
+      `<li>${title}<div class="owner-actions">${edit}${kind === 'stay' ? form(csrf, hidden('kind', kind) + hidden('id', id) + submit(copy.preview, 'preview')) : ''}</div></li>`;
   };
   const linkRows = links.map((link) => {
     const target = records.find((item) => item.kind === link.kind && item.id === link.target);
@@ -309,15 +306,17 @@ function events(items: PublicItem[], timeZone: string, view: OwnerView) {
 export function previewPage(view: OwnerView, csrf: string, preview: RecipientPreview, defaultExpiry: string, actionKey: string) {
   const { copy, locale } = view;
   const home = 'home' in preview.data ? preview.data.home : undefined;
-  const audienceLabel = 'greeting' in preview.data ? preview.data.greeting : preview.data.displayName;
-  const heading = `<a class="owner-back" href="/owner">${copy.back}</a><h1>${copy.scopedPreview}</h1><p class="owner-preview-title">${inlineText(preview.heading, locale)}</p><p>${inlineText(audienceLabel, locale)}</p>`;
+  const audienceLabel = preview.role === 'friends' ? interactionCopy(locale).friends
+    : 'greeting' in preview.data ? preview.data.greeting : preview.data.displayName;
+  const back = preview.kind === 'trip' ? `/owner/trip?kind=trip&amp;id=${encodeURIComponent(preview.id)}` : '/owner';
+  const heading = `<a class="owner-back" href="${back}">${preview.kind === 'trip' ? escape(interactionCopy(locale).backToTrip) : copy.back}</a><h1>${copy.scopedPreview}</h1><p class="owner-preview-title">${inlineText(preview.heading, locale)}</p><p>${inlineText(audienceLabel, locale)}</p>`;
   const shareForm = form(csrf, hidden('kind', preview.kind) + hidden('id', preview.id) + hidden('role', preview.role ?? '')
     + hidden('preview', actionKey) + (preview.stopId ? hidden('stop', preview.stopId) : '') + label(copy.expires, 'expires', 'date', defaultExpiry) + `<p>${copy.expiresHelp}</p>` + submit(copy.confirm, 'issue', true));
   return shell(view, `${heading}<section><h2>${copy.scheduled}</h2>${events(preview.schedule, preview.data.timeZone, view)}</section>
     ${preview.optional.length ? `<section><h2>${copy.optional}</h2>${events(preview.optional, preview.data.timeZone, view)}</section>` : ''}
     ${home ? `<section><div class="owner-heading"><h2>${copy.home}</h2><a class="control" href="${escape(stayGuidePath(preview.id, locale))}">${escape(guideCopy(locale).editGuestGuide)}</a></div>${home.sections.length ? `<ul class="owner-list">${home.sections.map(section => `<li><div><strong>${escape(section.title)}</strong><p>${escape(section.body)}</p></div></li>`).join('')}</ul>` : `<p>${copy.noDetails}</p>`}</section>` : ''}
-    <details><summary>${copy.data}</summary><pre dir="ltr">${escape(JSON.stringify(preview.data, null, 2))}</pre></details>
-    <section class="owner-share"><h2>${copy.choose}</h2><p>${copy.forwarding}</p>${preview.stopId ? `<p lang="${interactionLocale(locale)}">${escape(interactionCopy(locale).groupHelp)}</p>` : preview.kind === 'trip' ? `<p>${escape(guideCopy(locale).readOnlyShare)}</p>` : ''}${shareForm}</section>`, csrf);
+    <section class="owner-share"><h2>${copy.choose}</h2><p>${copy.forwarding}</p>${preview.stopId ? `<p lang="${interactionLocale(locale)}">${escape(interactionCopy(locale).groupHelp)}</p>` : ''}${shareForm}</section>
+    <details><summary>${copy.data}</summary><pre dir="ltr">${escape(JSON.stringify(preview.data, null, 2))}</pre></details>`, csrf);
 }
 
 export function issuedPage(view: OwnerView, csrf: string, link: string, invitation?: string) {
@@ -326,7 +325,7 @@ export function issuedPage(view: OwnerView, csrf: string, link: string, invitati
     const share = interactionCopy(view.locale);
     const locale = interactionLocale(view.locale);
     return shell(view, `<section class="issued-invitation" lang="${locale}">
-      <h1>${escape(share.shareInvitation)}</h1><p>${escape(share.updates)}</p>
+      <h1>${escape(copy.done)}</h1><p>${escape(copy.linkNote)}</p>
       <figure class="chat-preview"><img src="${inviteImage('trips',view.installation)}" alt="" width="1200" height="630">
       <figcaption><strong>${escape(share.inviteTitle)}</strong><p>${escape(share.inviteSummary)}</p><bdi>${escape(new URL(invitation).host)}</bdi></figcaption></figure>
       <div class="owner-actions issued-actions">

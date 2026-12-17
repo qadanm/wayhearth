@@ -168,6 +168,13 @@ export async function tripEdit(db: D1Database, seed: Seed, input: Fields, locale
     end: input.end ? localClockInstant(input.end, seed.trip.timeZone) : null, confidence: 'planned', calendarSemantics: 'opaque',
     visibility: audiences.filter(role => input['audience.' + role] === 'on'),
   };
+  if (event.kind === 'trip' && !input.proposal && locales.enabledLocales.some(locale => Object.hasOwn(input, translationField('planDetails', locale)))) {
+    const details = { ...previous?.description, ...Object.fromEntries(locales.enabledLocales.map(locale => {
+      const field = translationField('planDetails', locale);
+      return [locale, input[field]?.trim() ?? previous?.description?.[locale] ?? ''];
+    })) };
+    event.description = Object.values(details).some(Boolean) ? details : undefined;
+  }
   if ((!previous && input.end && !event.end) || (event.end && (Date.parse(event.end) <= Date.parse(event.start) || !withinTrip(event.end)))) throw new Error('Invalid end');
   const proposal = input.proposal;
   if (proposal) {

@@ -11,4 +11,4 @@ console.log(snapshot.title);
 const calendar = viewer.calendar();
 ```
 
-A forwarded calendar URL grants the same scope. The SDK does not persist links or follow redirects. Use the documented snapshot fields as the read contract. The legacy optional feed spelling can be selected with `legacyOptional: true`.
+Pass a direct viewer URL or the link shared in chat. The SDK resolves the chat link to the same installation and uses the same recipient scope. A forwarded calendar URL grants that scope as well. The SDK does not persist links or follow redirects. The legacy optional feed spelling can be selected with `legacyOptional: true`.

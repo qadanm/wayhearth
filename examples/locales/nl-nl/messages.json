@@ -1,4 +1,6 @@
 {
+  "guide.friendsTitle": "Reistitel op de link voor vrienden (optioneel)",
+  "guide.planDetails": "Afspreekplek of details (optioneel)",
   "exportActions.back": "Terug naar het reisprogramma",
   "exportActions.error": "Het bestand kon niet worden gemaakt. Probeer het opnieuw.",
   "exportActions.loading": "Bestand wordt voorbereid…",

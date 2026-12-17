@@ -31,7 +31,7 @@ const seedSchema = (authored?: AuthoredLocales) => {
   return z.object({
     schemaVersion: z.literal(1), sourceAsOf: date,
     trip: z.object({
-      id, title: localized, timeZone: zone, travelStartLocalDate: date, travelEndLocalDate: date,
+      id, title: localized, friendsTitle: localized.optional(), timeZone: zone, travelStartLocalDate: date, travelEndLocalDate: date,
       hostVisitStart: date, expectedHomeReturnLocalDate: date, destinationAirport: airport.optional(),
       portlandNights: z.number().int().nonnegative(), portlandCalendarDays: z.number().int().positive().max(366),
       freeDaysTogether: z.array(date).max(366), defaultLocale: authored ? authoredLocale : z.literal('en'),

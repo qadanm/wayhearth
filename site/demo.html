@@ -25,9 +25,9 @@
         <img src="./assets/alder-bay-1120.webp" width="1120" height="747" alt="">
       </picture>
       <h1>A weekend in Alder Bay</h1>
-      <p>Explore a fictional trip and stay from each recipient’s point of view.</p>
+      <p>May 8–9 · Fictional example</p>
     </div>
-    <nav class="demo-views" aria-label="Choose a view"><a href="#traveler" data-view-link>Traveler</a><a href="#friends" data-view-link>Friends</a><a href="#guest" data-view-link>Guest</a></nav>
+    <nav class="demo-views" aria-label="Choose a view"><a href="#friends" data-view-link>Trip link</a><a href="#traveler" data-view-link>Traveler</a><a href="#guest" data-view-link>Stay guide</a></nav>
     <p class="site-sr" role="status" data-announcer></p>
     <section class="demo-view" id="traveler" aria-labelledby="traveler-title">
       <div class="demo-view-title"><h2 id="traveler-title">Traveler view</h2><p>The traveler sees the departure times and the optional plan.</p></div>
@@ -52,15 +52,22 @@
       </section>
     </section>
     <section class="demo-view" id="friends" aria-labelledby="friends-title">
-      <div class="demo-view-title"><h2 id="friends-title">Friends view</h2><p>Friends see the time set aside to meet.</p></div>
-      <div class="demo-next"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 19v-1a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v1m2-14a3 3 0 0 1 0 6m1 2a5 5 0 0 1 3 5v1"/></svg><div><h3>Free to meet after 3 PM</h3><p>Saturday, May 8 · Alder Bay</p></div></div>
+      <div class="demo-view-title"><h2 id="friends-title">Trip link for friends</h2><p>Dates and plans shared with the group.</p></div>
+      <div class="demo-next"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 19v-1a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v1m2-14a3 3 0 0 1 0 6m1 2a5 5 0 0 1 3 5v1"/></svg><div><h3>Meet near the harbor</h3><p>Saturday, May 8 · Alder Bay</p></div></div>
       <div class="demo-actions" data-controls hidden>
         <button type="button" class="demo-button" data-calendar><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-13 5h6m-3-3v6"/></svg>Download calendar</button>
         <button type="button" class="demo-button" data-share><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-4 4 4-4 4 4m1 4h2a1 1 0 0 1 1 1v8H4v-8a1 1 0 0 1 1-1h2"/></svg>Share example</button>
         <label class="demo-copy" data-copy hidden>Copy this example link<input type="url" dir="ltr" readonly></label>
       </div>
-      <section class="demo-detail demo-reply" data-demo-reply hidden aria-labelledby="demo-reply-title">
-        <h3 id="demo-reply-title">Try a stop invitation</h3>
+      <section class="demo-detail" aria-labelledby="friends-plan">
+        <h3 id="friends-plan">Itinerary</h3>
+        <ol class="demo-timeline">
+          <li data-event="meet" data-demo-stop-event data-start="20270508T220000Z" data-end="20270509T000000Z"><time datetime="2027-05-08T15:00:00-07:00">3:00 PM</time><div><strong data-event-title>Meet near the harbor</strong><p>Saturday · Benches by the ferry landing</p></div></li>
+          <li data-event="coffee" data-start="20270509T170000Z" data-end="20270509T180000Z"><time datetime="2027-05-09T10:00:00-07:00">10:00 AM</time><div><strong data-event-title>Coffee at Willow Café</strong><p>Sunday · Near the station</p></div></li>
+        </ol>
+      </section>
+      <details class="demo-detail demo-reply" data-demo-reply hidden>
+        <summary>Try a stop invitation</summary>
         <p>Meet near the harbor at <time data-demo-stop-time datetime="2027-05-08T15:00:00-07:00">3:00 PM</time>.</p>
         <div class="demo-actions" aria-label="Your reply">
           <button type="button" class="demo-button" data-demo-choice="Going" aria-pressed="false">Going</button>
@@ -77,14 +84,7 @@
           <p>A guest suggested moving the stop to 4:00 PM.</p>
           <button type="button" class="demo-button" data-demo-publish>Publish 4:00 PM</button>
         </details>
-      </section>
-      <section class="demo-detail" aria-labelledby="friends-plan">
-        <h3 id="friends-plan">Day plan</h3>
-        <ol class="demo-timeline">
-          <li data-event="meet" data-demo-stop-event data-start="20270508T220000Z" data-end="20270509T000000Z"><time datetime="2027-05-08T15:00:00-07:00">3:00 PM</time><div><strong data-event-title>Meet near the harbor</strong><p data-demo-stop-detail>Meet near the harbor from 3 to 5 PM.</p></div></li>
-        </ol>
-        <details><summary>Sunday</summary><p>There’s no time set aside to meet that day.</p></details>
-      </section>
+      </details>
     </section>
     <section class="demo-view" id="guest" aria-labelledby="guest-title">
       <div class="demo-view-title"><h2 id="guest-title">Guest view</h2><p>The guest sees arrival instructions, the home guide and nearby ideas.</p></div>

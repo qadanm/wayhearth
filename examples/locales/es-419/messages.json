@@ -1,4 +1,6 @@
 {
+  "guide.friendsTitle": "Título del viaje en el enlace para amigos (opcional)",
+  "guide.planDetails": "Lugar de encuentro o detalles (opcional)",
   "exportActions.back": "Volver al itinerario",
   "exportActions.error": "No se pudo preparar el archivo. Inténtalo de nuevo.",
   "exportActions.loading": "Preparando el archivo…",

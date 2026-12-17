@@ -1,4 +1,6 @@
 {
+  "guide.friendsTitle": "Reisetitel im Link für Freunde (optional)",
+  "guide.planDetails": "Treffpunkt oder Details (optional)",
   "exportActions.back": "Zurück zum Reiseplan",
   "exportActions.error": "Die Datei konnte nicht erstellt werden. Versuch es noch einmal.",
   "exportActions.loading": "Datei wird erstellt …",

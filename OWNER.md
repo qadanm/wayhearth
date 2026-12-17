@@ -56,7 +56,9 @@ Responses carry private no-store and noindex headers. The organizer uses a same-
 
 ## Share a stop and update the same link
 
-Open a trip from the organizer. Add a stop, give it a localized name, and select its itinerary entries. In the stop’s **Who can see it** menu, choose an existing audience and preview their exact view. Create the invitation after checking the scope and expiration. **Share link** opens the system share sheet where it’s available, and **Copy link** works for pasting into a group conversation. The full URL is available under **Show link**.
+Open a trip from the organizer and choose **Share itinerary** to send a read-only overview to friends. It includes the plans you make visible to **Friends**, alongside the shared trip dates. Use **Trip details** to give this link its own title if you want one. When adding a timed plan, include a meeting point or a short note in **Meeting place or details** and select who can see it. To share the traveler or another family view, choose an audience under **Trip settings and full-trip links**. Preview the view before creating the link.
+
+For replies to a particular plan, choose **Invite people to a stop**, select its itinerary entries, and preview the audience. After issuing either kind of trip link, **Share link** opens the system share sheet where it’s available, and **Copy link** works for pasting into a group conversation. Keep the original link in that conversation or another private place. The organizer stores a one-way digest for revocation, so the link address is only available immediately after creation.
 
 Only audiences that can see at least one entry in the stop appear in its menu. Add or change the stop’s entries first if the audience you need is missing.
 
@@ -66,4 +68,4 @@ Open a time proposal from the trip’s inbox, or choose **Change time** on a tim
 
 The trip plan includes imported flights with both airport-local times. A required flight blocks an overlapping timed plan in the review. To change an imported flight, use the trip's JSON editor.
 
-The organizer API supports `save-stop`, scoped `preview` and `issue` with a `stop` ID, `plan-review` and `plan-publish` for timed edits, and `dismiss-proposal`. The issue response keeps the direct viewer URL in `link` and includes the group-chat URL in `invitation` for scoped links. A preview proof binds the current scope and audience. The viewer response controls require the capability, its browser cookie and a same-origin request proof.
+The organizer API supports `save-stop`, scoped `preview` and `issue` with a `stop` ID, `plan-review` and `plan-publish` for timed edits, and `dismiss-proposal`. For every trip link, the issue response returns the direct viewer URL in `link` and the group-chat URL in `invitation`. A preview proof binds the current scope and audience. The viewer response controls require the capability, its browser cookie and a same-origin request proof.

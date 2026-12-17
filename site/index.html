@@ -4,11 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <meta name="description" content="One shareable plan for families and hosts. Self-host Trips, Stays, or both.">
+  <meta name="description" content="Share a trip itinerary or a guest guide in one link that stays current. Wayhearth is open source and self-hosted.">
   <title>Wayhearth · Trips and guest guides</title>
   <link rel="preload" href="./assets/newsreader-italic-latin.woff2" as="font" type="font/woff2" crossorigin>
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Wayhearth">
+  <meta property="og:title" content="Wayhearth · One link for the trip">
+  <meta property="og:description" content="Share an itinerary with friends or a home guide with your guests. Updates appear on the same link.">
   <meta property="og:image" content="https://qadanm.github.io/wayhearth/assets/social-card.jpg">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="./assets/favicon-32.png" type="image/png" sizes="32x32">
@@ -31,18 +32,18 @@
       </picture>
       <div class="hero-inset frame">
         <div class="hero-copy">
-          <h1>Make every arrival <em>feel at home.</em></h1>
-          <p>Plan a trip or put together a guest guide. Share the details in one link.</p>
-          <div class="actions"><a class="primary" href="./demo.html">Try the demo <svg class="forward-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></a><a href="./docs.html">Setup guide</a><a href="./docs.html#integrate">Integrate</a></div>
+          <h1>One link for <em>the whole trip.</em></h1>
+          <p>Send friends the itinerary or give guests their own home guide. When plans change, they can open the same link.</p>
+          <div class="actions"><a class="primary" href="./demo.html#friends">Open a sample trip <svg class="forward-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></a><a href="./docs.html">Set up Wayhearth</a></div>
         </div>
       </div>
     </section>
-    <section class="frame modules" aria-label="Modules">
-      <div><h2>Trips</h2><p>Share the itinerary with travelers. Give family or friends the dates that concern them. Keep optional plans in a separate calendar.</p><a class="section-link" href="./demo.html#traveler">Open the traveler view</a></div>
-      <div><h2>Stays</h2><p>Give guests the day’s plan, nearby ideas and a photo guide to finding their way around. Reuse your guide for the next visit.</p><a class="section-link" href="./demo.html#guest">Open the guest view</a></div>
+    <section class="frame modules" aria-label="Trips and stays">
+      <div><h2>Share a trip</h2><p>Send the group a link with dates, meeting places, and time to catch up. Give travelers a separate view for flights and pickup details.</p><a class="section-link" href="./demo.html#friends">See what friends get</a></div>
+      <div><h2>Welcome a guest</h2><p>Put arrival instructions, tomorrow’s plans, and where to find the spare towels in one place. Add photos where a written step needs a little help.</p><a class="section-link" href="./demo.html#guest">Open the guest guide</a></div>
     </section>
     <section id="self-host" class="frame guide install-guide">
-      <div><h2>Run Wayhearth</h2><p>Choose where to host the organizer, Trips, and Stays. Use the same installation settings to choose your modules and make the app yours.</p></div>
+      <div><h2>Run Wayhearth yourself</h2><p>Wayhearth is MIT-licensed. Choose Trips, Stays, or both, and publish from your own installation.</p></div>
       <article>
         <h3>Cloudflare Workers</h3>
         <p>Deploy with D1 and use a Cloudflare address or your own hostname.</p>
@@ -54,14 +55,7 @@
         <a class="section-link" href="./docs.html#self-host">Set up Node or Docker</a>
       </article>
     </section>
-    <section id="integrate" class="frame guide">
-      <div><h2>Integrate a shared view</h2><p>Use the viewer SDK from GitHub Releases to open a scoped itinerary or build calendar links. Each link carries its recipient’s access.</p><a class="section-link" href="./docs.html#integrate">Read the SDK example</a></div>
-      <pre><code>import { createViewer } from '@qadanm/wayhearth'
-
-const viewer = createViewer(viewerUrl)
-const { items } = await viewer.snapshot()</code></pre>
-    </section>
   </main>
-  <footer class="frame site-foot"><span>Wayhearth</span><a href="#integrate">Integrate</a><a href="#main">Back to top</a><a href="https://github.com/qadanm/wayhearth">Source on GitHub</a></footer>
+  <footer class="frame site-foot" id="integrate"><span>Wayhearth</span><a href="./docs.html#integrate">SDK and API</a><a href="https://github.com/qadanm/wayhearth">Source on GitHub</a></footer>
 </body>
 </html>
