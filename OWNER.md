@@ -15,7 +15,7 @@ Link expiry uses the UTC day boundary shown in the issue form. Revocation disabl
 
 ## Set up the stay guide
 
-Open a saved **Home guide** to choose a topic. Use short instructions and one photo per step where a picture helps a guest find the right shelf, switch or entrance. Each photo needs a written instruction that works on its own. Save the guide, then select it under **Edit** on a stay. Updating a guide updates every stay that uses it. Use a stay or member override in the JSON editor when an instruction applies to just one visit or recipient.
+Open a saved **Home guide** to choose a topic. Use short instructions and one photo per step where a picture helps a guest find the right shelf, switch or entrance. Each photo needs a written instruction that works on its own. Save the guide, then select it under **Edit** on a stay. Updating a guide updates every stay that uses it. When an instruction applies to one recipient, choose **Edit this guest’s guide** from the stay details or recipient preview. The JSON editor also supports shared stay overrides.
 
 Photos are resized on the device and saved as small JPEGs, with up to five pictures per guide. Keep credentials, identifying documents and other residents out of the frame. Photos use the same private link as the guide. Review the guest link before sharing. Anyone who holds it can view its guide until the link expires, is revoked, or the stay ends.
 
@@ -23,7 +23,7 @@ In the stay editor, use **Guest entry code** to give one guest a temporary code 
 
 ## Add host availability
 
-Use **Host busy times** in the stay editor to add the times relevant to that visit. The guest sees these times in Today and Plan. They are planning context, and Wayhearth keeps them outside calendar subscriptions. If you also set daily availability, together recommendations account for overlapping busy times.
+Use **Host busy times** in the stay editor to add, edit or remove a busy time in the stay’s time zone. To enter several times together, open **Import calendar times**. The guest sees these times in Today and Plan. Timed together drafts are checked against these windows, including estimated travel time. They are planning context, and Wayhearth keeps them outside calendar subscriptions. If you also set daily availability, together recommendations account for overlapping busy times.
 
 Convert a private calendar export into a reviewable list on your own machine. Pass the first and last dates to consider in the stay's time zone.
 

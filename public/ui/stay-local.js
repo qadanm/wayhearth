@@ -1,3 +1,5 @@
+import { clockMinute, overlapsTime } from './stay-windows.js';
+
 const slug = /^[a-z0-9][a-z0-9-]{0,95}$/;
 const datePattern = /^\d{4}-\d{2}-\d{2}$/;
 const filters = {
@@ -28,7 +30,7 @@ export function readLocal(input) {
   for (const draft of Array.isArray(input.drafts) ? input.drafts.slice(0, 367) : []) {
     if (!draft || typeof draft.activityId !== 'string' || !slug.test(draft.activityId) || !calendarDate(draft.date)) continue;
     if (state.drafts.some((entry) => entry.date === draft.date)) continue;
-    state.drafts.push({ activityId: draft.activityId, date: draft.date, party: draft.party === 1 ? 1 : 2 });
+    state.drafts.push({ activityId: draft.activityId, date: draft.date, party: draft.party === 1 ? 1 : 2, ...(clockMinute(draft.time) !== null ? { time: draft.time } : {}) });
   }
   return state;
 }
@@ -100,6 +102,14 @@ export function draftIssue(draft, model, stored, original) {
     const status = hostAvailability(model, draft.date);
     if (status === 'unavailable') return 'hostUnavailable';
     if (status === 'after-work' && !fitsAfterWork(activity, draft.date)) return 'afterWork';
+    const start = clockMinute(draft.time);
+    const length = activity.totalMinutes;
+    if (start !== null && Number.isFinite(length) && length > 0) {
+      const end = start + length;
+      const tomorrow = new Date(Date.parse(draft.date) + 86400000).toISOString().slice(0, 10);
+      if (model.busy?.some(window => window.date === draft.date && overlapsTime(start, end, window.start, window.end) ||
+        window.date === tomorrow && end > 1440 && overlapsTime(0, end - 1440, window.start, window.end))) return 'timeConflict';
+    }
   }
   return '';
 }

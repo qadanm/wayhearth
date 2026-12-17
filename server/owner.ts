@@ -1,3 +1,4 @@
+import { guideCopy } from '../src/stay/guide-copy.ts';
 import type { HomeProfile, StayImport } from '../src/stay/model.ts';
 import type { InstallationConfig } from '../src/installation.ts';
 import { canonicalLocale } from '../src/i18n/registry.ts';
@@ -15,10 +16,10 @@ import { shareOrigin } from '../scripts/plan-ops.ts';
 import { ownerMessages } from './owner-copy.ts';
 import {
   applyOperationalUpdate, enabled, guideStarter, library, linkList, normalizedDocument, planDay, record, recordRevision,
-  retire, reviseBasics, reviseEntry, saveDocument, share, sharePreview, starter,
+  retire, reviseBasics, reviseBusyWindow, reviseEntry, reviseGuestGuide, saveDocument, share, sharePreview, starter,
 } from './owner-records.ts';
 import type { Fields, Modules, RecipientPreview } from './owner-records.ts';
-import { basicsPage, editor, issuedPage, libraryPage, newGuidePage, previewPage, revokePage, shell, signIn, startForm } from './owner-view.ts';
+import { basicsPage, editor, issuedPage, libraryPage, newGuidePage, previewPage, revokePage, shell, signIn, startForm, stayGuidePath } from './owner-view.ts';
 import type { OwnerView } from './owner-view.ts';
 
 export interface OwnerOptions {
@@ -234,6 +235,15 @@ export function createOwner(options: OwnerOptions): (request: Request) => Promis
       if (url.pathname === '/owner/new' && (kind === 'trip' || kind === 'stay')) {
         return response(shell(view, `<a class="owner-back" href="/owner">${copy.back}</a>${startForm(view, current.csrf, kind, defaultZone)}`, current.csrf), 200, false);
       }
+      if (url.pathname === '/owner/stay-guide' && kind === 'stay') {
+        const id = url.searchParams.get('id') ?? '';
+        const saved = await record(sql, kind, id) as StayImport | null;
+        if (!saved) return error(copy.missing, 404, api, current);
+        const guide = { id, sections: saved.member.home?.sections ?? [] };
+        return response(newGuidePage(view, current.csrf, { guide, revision: await recordRevision(saved), guest: true },
+          url.searchParams.get('section') ?? undefined, undefined,
+          url.searchParams.get('saved') === '1' ? { kind: 'status', text: copy.saved } : undefined), 200, false);
+      }
       if (url.pathname === '/owner/new' && kind === 'guide') return response(newGuidePage(view, current.csrf), 200, false);
       if (url.pathname === '/owner/basics' && kind === 'guide') {
         const id = url.searchParams.get('id') ?? '';
@@ -318,13 +328,36 @@ export function createOwner(options: OwnerOptions): (request: Request) => Promis
           location: '/owner/basics?kind=guide&id=' + encodeURIComponent(draft.id) + '&section=' + encodeURIComponent(input.section ?? 'arrivalAndAccess') + '&lang=' + encodeURIComponent(locale),
         });
       }
-      if ((input.action === 'save-entry' || input.action === 'save-busy') && kind === 'stay') {
+      if (kind === 'stay' && ['save-entry', 'save-guest-guide', 'save-busy', 'save-busy-row', 'remove-busy-row'].includes(input.action ?? '')) {
         const saved = await record(sql, kind, input.id ?? '') as StayImport | null;
         if (!saved) return error(copy.missing, 404, api, current);
-        if (input.version !== await recordRevision(saved)) return error(copy.versionConflict, 409, api, current);
-        const updated = input.action === 'save-entry' ? reviseEntry(saved, input, modules, locales)
-          : normalizedDocument('stay', { ...saved, stay: { ...saved.stay, busy: JSON.parse(input.busy ?? '') } }, modules, locales);
+        const revision = await recordRevision(saved);
+        if (input.version !== revision) return error(copy.versionConflict, 409, api, current);
+        const editingGuide = input.action === 'save-guest-guide';
+        let updated;
+        try {
+          updated = editingGuide ? reviseGuestGuide(saved, input, modules, locales)
+            : input.action === 'save-entry' ? reviseEntry(saved, input, modules, locales)
+            : input.action === 'save-busy' ? normalizedDocument('stay', { ...saved, stay: { ...saved.stay, busy: JSON.parse(input.busy ?? '') } }, modules, locales)
+            : reviseBusyWindow(saved, input, modules, locales);
+        } catch {
+          if (api || input.action === 'save-entry') return error(copy.invalid, 400, api, current);
+          const labels = guideCopy(locale);
+          const id = saved.member.id;
+          const html = editingGuide
+            ? newGuidePage(view, current.csrf, { guide: { id, sections: saved.member.home?.sections ?? [] }, revision, guest: true },
+              input.section, input, { kind: 'alert', text: labels.reviewGuideFields })
+            : basicsPage(view, current.csrf, 'stay', id, revision, saved,
+              await library(sql, { trips: false, stays: true }, locale, fallbackLocale), input, { kind: 'alert', text: labels.reviewBusyFields });
+          return response(html, 400, false);
+        }
         await saveDocument(sql, kind, updated.data, instant);
+        if (!api && editingGuide) return response('', 303, false, { location: stayGuidePath(updated.id, locale, input.section) + '&saved=1' });
+        if (!api && input.action !== 'save-entry') {
+          const guides = await library(sql, { trips: false, stays: true }, locale, fallbackLocale);
+          return response(basicsPage(view, current.csrf, 'stay', updated.id, await recordRevision(updated.data), updated.data, guides,
+            undefined, { kind: 'status', text: copy.saved }), 200, false);
+        }
         return showHome(current, api, copy.saved);
       }
       if ((input.action === 'basics' || input.action === 'new-day-plan') && (kind === 'trip' || kind === 'stay')) {

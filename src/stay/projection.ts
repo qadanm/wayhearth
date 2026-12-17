@@ -155,9 +155,15 @@ export async function projectStay(details: ResolvedStay, trips: StayTrip[], obse
   const textLanguages = { title: title.locale !== locale ? title.locale : undefined, area: area.locale !== locale ? area.locale : undefined };
   const home = homeContent(details, locale, now);
   const availability = phase === 'after' ? [] : stay.availability.filter(({ date }) => date >= today).map(({ date, status, note }) => ({ date, status, note: authored(note, locale) }));
+  // Use canonical location configuration for service links in every guest language.
+  const referenceArea = stay.area.en ?? '';
+  const laMetro = stay.transitGuide ? stay.transitGuide === 'la-metro' : stay.forecastArea === 'LAX' || /\b(?:Los Angeles|Hawthorne)\b/i.test(referenceArea);
+  const usEmergency = stay.countryCode ? stay.countryCode === 'US' : laMetro || stay.cityRegion === 'southern_california' ||
+    stay.timeZone.startsWith('America/') && /\b(?:United States|USA|California|Oregon|Washington)\b/i.test(referenceArea);
+  const services = { usEmergency, laMetro };
   const revisionInputs = {
     heading: { title: stay.title, displayName: member.displayName, area: stay.area, dates: [stay.startDate, stay.endDate], endStatus: stay.endStatus, timeZone: stay.timeZone },
-    today, phase, hostBusy, entry: home.entry, availability: phase !== 'after' ? stay.availability : [],
+    today, phase, services, hostBusy, entry: home.entry, availability: phase !== 'after' ? stay.availability : [],
     home: home.available ? [details.profile, stay.home, member.home] : [],
     confirmed: details.plans.map(({ publicId, status, sequence, updatedAt }) => [publicId, status, sequence, updatedAt]),
     trips: trips.map(({ snapshot }) => snapshot.revision), windows: windows.map(({ date, kind, activityIds }) => [date, kind, activityIds]),
@@ -169,7 +175,7 @@ export async function projectStay(details: ResolvedStay, trips: StayTrip[], obse
   return {
     locale, title: title.text, displayName: required(member.displayName, locale), area: area.text,
     ...(textLanguages.title || textLanguages.area ? { textLanguages } : {}), today, now: now.toISOString(), timeZone: stay.timeZone,
-    phase, startDate: stay.startDate, endDate: stay.endDate, endStatus: stay.endStatus, preferenceKey, home, hostBusy,
+    phase, startDate: stay.startDate, endDate: stay.endDate, endStatus: stay.endStatus, preferenceKey, home, hostBusy, services,
     trips: trips.map(({ key, snapshot }) => ({ key, snapshot })), featuredTrip: featured?.key ?? null,
     activities, recommendations, todayGuide, windows, confirmed, availability, excursion, revision,
   };

@@ -63,3 +63,19 @@ test('the local planner supplies text for every feedback state', () => {
     assert.ok(typeof value === 'function' || (typeof value === 'string' && value.trim()), key);
   }
 });
+
+test('timed drafts use the published busy windows and keep old untimed drafts valid', () => {
+  const activity = { ...candidate, totalMinutes: 75 };
+  const busyModel = { ...model, activities: new Map([[activity.id, activity]]),
+    busy: [{ date: '2028-02-12', start: 1080, end: 1200 }, { date: '2028-02-13', start: 15, end: 60 }],
+  };
+  const draft = { activityId: activity.id, date: '2028-02-12', party: 2 };
+  assert.equal(draftIssue(draft, busyModel, []), '');
+  assert.equal(draftIssue({ ...draft, time: '16:45' }, busyModel, []), '');
+  assert.equal(draftIssue({ ...draft, time: '17:00' }, busyModel, []), 'timeConflict');
+  assert.equal(draftIssue({ ...draft, time: '20:00' }, busyModel, []), '');
+  assert.equal(draftIssue({ ...draft, time: '23:45' }, busyModel, []), 'timeConflict');
+  assert.equal(draftIssue({ ...draft, time: '17:00', party: 1 }, busyModel, []), '');
+  assert.equal(readLocal({ drafts: [{ ...draft, time: '17:00' }] }).drafts[0].time, '17:00');
+  assert.equal(readLocal({ drafts: [{ ...draft, time: '24:01' }] }).drafts[0].time, undefined);
+});

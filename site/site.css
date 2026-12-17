@@ -253,3 +253,8 @@ pre[dir="ltr"] { text-align: left; }
 @media (prefers-reduced-motion: no-preference) {
   .demo-button, .demo-views a { transition: background-color 160ms ease; }
 }
+
+.demo-reply-status:empty { display: none; }
+.demo-reply-status { margin-block: .55rem; }
+.demo-button[aria-pressed="true"] { background: var(--action); color: var(--action-ink); }
+.demo-reply details { margin-block-start: .65rem; }

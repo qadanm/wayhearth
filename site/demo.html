@@ -59,10 +59,29 @@
         <button type="button" class="demo-button" data-share><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-4 4 4-4 4 4m1 4h2a1 1 0 0 1 1 1v8H4v-8a1 1 0 0 1 1-1h2"/></svg>Share example</button>
         <label class="demo-copy" data-copy hidden>Copy this example link<input type="url" dir="ltr" readonly></label>
       </div>
+      <section class="demo-detail demo-reply" data-demo-reply hidden aria-labelledby="demo-reply-title">
+        <h3 id="demo-reply-title">Try a stop invitation</h3>
+        <p>Meet near the harbor at <time data-demo-stop-time datetime="2027-05-08T15:00:00-07:00">3:00 PM</time>.</p>
+        <div class="demo-actions" aria-label="Your reply">
+          <button type="button" class="demo-button" data-demo-choice="Going" aria-pressed="false">Going</button>
+          <button type="button" class="demo-button" data-demo-choice="Maybe" aria-pressed="false">Maybe</button>
+          <button type="button" class="demo-button" data-demo-choice="Can’t go" aria-pressed="false">Can’t go</button>
+        </div>
+        <p class="demo-reply-status" data-demo-reply-status role="status"></p>
+        <div class="demo-actions">
+          <button type="button" class="demo-button" data-demo-propose>Suggest 4:00 PM</button>
+          <button type="button" class="demo-button" data-demo-reset hidden>Reset demo</button>
+        </div>
+        <details data-demo-host hidden>
+          <summary>Switch to organizer</summary>
+          <p>A guest suggested moving the stop to 4:00 PM.</p>
+          <button type="button" class="demo-button" data-demo-publish>Publish 4:00 PM</button>
+        </details>
+      </section>
       <section class="demo-detail" aria-labelledby="friends-plan">
         <h3 id="friends-plan">Day plan</h3>
         <ol class="demo-timeline">
-          <li data-event="meet" data-start="20270508T220000Z" data-end="20270509T000000Z"><time datetime="2027-05-08T15:00:00-07:00">3:00 PM</time><div><strong data-event-title>Meet near the harbor</strong><p>Meet near the harbor from 3 to 5 PM.</p></div></li>
+          <li data-event="meet" data-demo-stop-event data-start="20270508T220000Z" data-end="20270509T000000Z"><time datetime="2027-05-08T15:00:00-07:00">3:00 PM</time><div><strong data-event-title>Meet near the harbor</strong><p data-demo-stop-detail>Meet near the harbor from 3 to 5 PM.</p></div></li>
         </ol>
         <details><summary>Sunday</summary><p>There’s no time set aside to meet that day.</p></details>
       </section>

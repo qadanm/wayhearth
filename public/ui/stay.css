@@ -299,3 +299,15 @@
 @media (min-width: 43rem) {
   .guest-today-stack { grid-template-columns: minmax(0, 45rem); }
 }
+
+.guest-plan-controls { display: grid; gap: .6rem; }
+.guest-host-dates { list-style: none; margin: 0; padding: 0; }
+.guest-host-dates > li { display: grid; gap: .16rem; padding-block: .55rem; }
+.guest-host-dates > li + li { border-block-start: 1px solid var(--line); }
+.guest-availability[open] { scroll-margin-block-start: 1.15rem; }
+
+.guest-search { display: grid; gap: .2rem; margin-block-end: .75rem; font-weight: 680; max-inline-size: 34rem; }
+.guest-search input { min-block-size: 2.75rem; }
+.guest-single-activity { grid-template-columns: minmax(0, 1fr); max-inline-size: 40rem; }
+.guest-activity-detail { margin-block-start: .6rem; }
+.guest-more-ideas { margin-block-start: .8rem; }

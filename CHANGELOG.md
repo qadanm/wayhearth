@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.0
+
+- Keep emergency and transit guidance consistent across installed languages.
+- Put dated availability in one place and check timed together drafts against host busy windows.
+- Edit a guest’s own home guide and schedule busy windows from the organizer.
+- Clarify read-only sharing, stop invitations, device-local drafts, and calendar import options.
+- Show a short list of activities at first, keep search and filters available, and load venue details on demand.
+- Add a stop reply and same-link time change to the public synthetic demo.
+
 ## 0.3.0
 
 - Put arrival and household shortcuts on Today and add a section index and illustrated instructions to the home guide.

@@ -80,3 +80,7 @@ main.owner-frame { padding-block-end: max(3rem, env(safe-area-inset-bottom)); }
 .owner-guide-step > summary { min-block-size: 2.75rem; padding-block: .62rem; cursor: pointer; font-weight: 660; }
 .owner-guide-step label { margin-block-end: .6rem; }
 .owner-guide-step input[type="file"] { max-inline-size: 100%; }
+
+.owner-busy-row { border-block-start: 1px solid var(--line); }
+.owner-busy-row > summary { min-block-size: 2.75rem; padding-block: .5rem; cursor: pointer; }
+.owner-busy-row form { margin-block: .35rem .75rem; }

@@ -161,7 +161,7 @@ test('the Cloudflare installation stores organizer sessions, bilingual stays and
     })).json() as { records: { kind: string; id: string }[] };
     await action('basics', { ...stayScope, version: await stayRevision(), titleEn: 'Pier visit',
       'title.en-XB': 'Pier visit RTL', guestEn: 'Test guest', 'guest.en-XB': 'Test guest RTL',
-      areaEn: 'Harbor district', 'area.en-XB': 'Harbor district RTL', guide: guideRecords.find(item => item.kind === 'guide')!.id });
+      areaEn: 'Harbor district', 'area.en-XB': 'Harbor district RTL', countryCode: 'US', transitGuide: 'la-metro', guide: guideRecords.find(item => item.kind === 'guide')!.id });
     const codeFields = { ...stayScope, version: await stayRevision(), entryLabelEn: 'Courtyard gate', 'entryLabel.en-XB': 'Courtyard gate RTL', entryCode: '7932#',
       entryFrom: '2028-05-20T14:00', entryUntil: '2028-05-20T19:00' };
     await action('save-entry', { ...codeFields, entryUntil: '2028-05-22T19:00' }, 400);
@@ -173,6 +173,28 @@ test('the Cloudflare installation stores organizer sessions, bilingual stays and
     assert.match(guidePage, /Towels and spare supplies/);
     assert.match(guidePage, /Look for the green compartment/);
     assert.doesNotMatch(guidePage, /7932|data:image/);
+    for (const lang of ['en', 'en-XB']) {
+      const markup = await (await request(stayLink.link + '/home?lang=' + lang)).text();
+      assert.match(markup, /href="tel:911"/);
+      assert.match(markup, /href="https:\/\/www\.metro\.net\/riding\//);
+      assert.match(markup, /href="#guest-home-emergency"/);
+    }
+    const versionBeforeGuide = await stayRevision();
+    const guestGuide = { ...stayScope, version: versionBeforeGuide, section: 'foodAndKitchen', titleEn: 'Water for your visit',
+      'title.en-XB': 'Water for your visit RTL', notesEn: 'Use the dispenser in the fridge.', 'notes.en-XB': 'Use the dispenser RTL', editSteps: 'on',
+    };
+    await action('save-guest-guide', guestGuide);
+    await action('save-guest-guide', guestGuide, 409);
+    assert.match(await (await request(stayLink.link + '/home')).text(), /Use the dispenser in the fridge/);
+    assert.doesNotMatch(await (await request(share.link)).text(), /Use the dispenser in the fridge/);
+    const editor = await (await organizer('/owner/stay-guide?kind=stay&section=foodAndKitchen&id=' + stay)).text();
+    assert.match(editor, /Use the dispenser in the fridge/);
+    const row = { ...stayScope, version: await stayRevision(), row: '0', busyStart: '2028-05-20T15:00', busyEnd: '2028-05-20T18:00' };
+    await action('save-busy-row', { ...row, busyEnd: '2028-05-20T13:00' }, 400);
+    await action('save-busy-row', row);
+    await action('remove-busy-row', row, 409);
+    assert.match(await (await request(stayLink.link + '/plan')).text(), /datetime="2028-05-20T18:00:00.000Z"/);
+
     assert.doesNotMatch(await (await request(stayLink.link + '/calendar.ics')).text(), /7932|Class|Courtyard gate/);
     const assetPath = '/home/photos/bathroomLaundry/0';
     const photo = await request(stayLink.link + assetPath);
@@ -193,7 +215,12 @@ test('the Cloudflare installation stores organizer sessions, bilingual stays and
     assert.match(planMarkup, /Class/);
     const explore = await request(stayLink.link + '/explore?lang=en-XB');
     assert.equal(explore.status, 200);
-    assert.match(await explore.text(), /Reading room visit/);
+    const listing = await explore.text();
+    assert.match(listing, /Reading room visit/);
+    assert.match(listing, /data-guest-more-ideas/);
+    assert.doesNotMatch(listing, /class="guest-activity-facts"/);
+    const details = await request(stayLink.link + '/explore?lang=en-XB&idea=reading-room-public-library');
+    assert.match(await details.text(), /class="guest-activity-facts"/);
     const invite = await (await request(share.invitation)).text();
     assert.match(invite, /og:title/);
     assert.doesNotMatch(invite, /Dinner on the pier|Harbor weekend/);
