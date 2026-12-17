@@ -217,11 +217,12 @@ export async function projectTrip(trip: ResolvedTrip, live: Live, locale: Locale
   const state = statuses.some((status) => status.freshness === 'current' || status.freshness === 'final') || weather.length
     ? 'current' : statuses.some((status) => status.freshness === 'stale') ? 'stale'
       : items.some((item) => item.kind === 'flight' || item.kind === 'arrival' || item.kind === 'departure') ? 'unavailable' : 'scheduled';
-  const heading = trip.stop?.title ?? (summary || undefined)?.title ?? (role === 'self' || role === 'traveler' ? info.title : {
+  const friendsTitle = role === 'friends' && !scoped ? info.friendsTitle : undefined;
+  const heading = trip.stop?.title ?? friendsTitle ?? (summary || undefined)?.title ?? (role === 'self' || role === 'traveler' ? info.title : {
     en: projectionMessages.en.tripItinerary,
   });
   const welcome = !scoped ? seed.audiences.find((audience) => audience.id === role)!.greeting : undefined;
-  const projectedTitle = scoped || summary || role === 'self' || role === 'traveler'
+  const projectedTitle = scoped || friendsTitle || summary || role === 'self' || role === 'traveler'
     ? resolveContent(heading, locale, authoredFallbackLocale()) : { text: copy.tripItinerary, locale };
   if (!projectedTitle) throw new Error('The itinerary title is unavailable in this language.');
   const projectedGreeting = resolveContent(welcome, locale, authoredFallbackLocale());

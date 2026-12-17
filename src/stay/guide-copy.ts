@@ -51,6 +51,8 @@ export const guideMessages = {
   optionalTime: 'Start time (optional)',
   timeConflict: 'Your host is busy then. Choose a different time.',
   shareSchedule: 'Share itinerary',
+  friendsTitle: 'Trip title on the friends link (optional)',
+  planDetails: 'Meeting place or details (optional)',
   stopInvite: 'Invite people to a stop',
   readOnlyShare: 'The itinerary link is for viewing. A stop invitation lets guests RSVP and suggest a time.',
   subscribeUpdates: 'Subscribe for updates',

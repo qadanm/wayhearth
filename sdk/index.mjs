@@ -1,4 +1,6 @@
 const capability = /^\/[A-Za-z0-9_-]{32}(?:\/trip(?:\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})?)?\/?$/;
+const invitationPath = /^\/invite\/(?:trip|stay)$/;
+const invitationToken = /^#[A-Za-z0-9_-]{32}$/;
 
 export class ViewerError extends Error {
   constructor(code) {
@@ -13,14 +15,16 @@ export function createViewer(link, options = {}) {
   try { base = new URL(link); }
   catch { throw new TypeError('Use a Wayhearth viewer URL.'); }
   const local = ['127.0.0.1', '[::1]', 'localhost'].includes(base.hostname);
+  const path = invitationPath.test(base.pathname) && invitationToken.test(base.hash)
+    ? '/' + base.hash.slice(1) : base.pathname;
   if ((base.protocol !== 'https:' && !(local && base.protocol === 'http:')) ||
-    base.username || base.password || !capability.test(base.pathname)) throw new TypeError('Use a Wayhearth viewer URL.');
+    base.username || base.password || !capability.test(path)) throw new TypeError('Use a Wayhearth viewer URL.');
   const requested = options.locale ?? base.searchParams.get('lang');
   const locale = requested ? Intl.getCanonicalLocales(requested)[0] : undefined;
   const fetchResponse = options.fetch ?? globalThis.fetch;
   const getUrl = (leaf) => {
     const url = new URL(base.origin);
-    url.pathname = base.pathname.replace(/\/$/, '') + '/' + leaf;
+    url.pathname = path.replace(/\/$/, '') + '/' + leaf;
     if (locale) url.searchParams.set('lang', locale);
     return url;
   };

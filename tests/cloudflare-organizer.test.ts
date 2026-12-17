@@ -125,7 +125,8 @@ test('the Cloudflare installation stores organizer sessions, bilingual stays and
     const version = await revision();
     const item = 'plan-' + crypto.randomUUID();
     const edit = { ...scope, version, item, mode: 'new', start: '2028-05-20T18:00', end: '2028-05-20T19:00',
-      planTitleEn: 'Dinner on the pier', 'planTitle.en-XB': 'Dinner on the pier RTL', 'audience.friends': 'on' };
+      planTitleEn: 'Dinner on the pier', 'planTitle.en-XB': 'Dinner on the pier RTL',
+      planDetailsEn: 'By the ferry entrance.', 'planDetails.en-XB': 'By the ferry entrance RTL.', 'audience.friends': 'on' };
     const review = await (await action('plan-review', edit)).json() as { proof: string };
     await runtime.dispose();
     runtime = start();
@@ -145,6 +146,8 @@ test('the Cloudflare installation stores organizer sessions, bilingual stays and
     }
     await action('preview', { ...scope, stop, role: 'mom' }, 404);
     const share = await issue({ ...scope, stop, role: 'friends' });
+    const friendsOverview = await issue({ ...scope, role: 'friends' });
+    assert.match(await (await request(new URL(friendsOverview.link).pathname + '?lang=en-XB')).text(), /By the ferry entrance RTL/);
     const stayLink = await issue({ kind: 'stay', id: stay });
     const stayScope = { kind: 'stay', id: stay };
     async function stayRevision() {

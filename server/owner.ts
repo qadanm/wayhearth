@@ -298,7 +298,7 @@ export function createOwner(options: OwnerOptions): (request: Request) => Promis
           if (api) return error(interaction.invalidTime, 400, api, current);
           const previous = seed.events.find(event => event.id === input.item);
           return response(timingEditor(view, current.csrf, seed, revision, input.item ?? 'plan-' + crypto.randomUUID(),
-            await tripStops(db, seed.trip.id), previous, input, interaction.invalidTime), 400, false);
+            await tripStops(db, seed.trip.id), previous, input, copy.invalid), 400, false);
         }
         const approval = createHmac('sha256', proofKey).update(JSON.stringify([
           current.csrf, revision, edit.event, edit.stop?.id, edit.stop && stopVersion(edit.stop), edit.proposal,
@@ -365,8 +365,14 @@ export function createOwner(options: OwnerOptions): (request: Request) => Promis
         if (!saved) return error(copy.missing, 404, api, current);
         if (input.version !== await recordRevision(saved)) return error(copy.versionConflict, 409, api, current);
         if (input.action === 'new-day-plan' && kind !== 'trip') return error(copy.invalid, 400, api, current);
-        const proposal = input.action === 'basics' ? await reviseBasics(sql, kind, saved, input, modules, locales)
-          : planDay(saved as Seed, input, modules, locales);
+        let proposal;
+        try {
+          proposal = input.action === 'basics' ? await reviseBasics(sql, kind, saved, input, modules, locales)
+            : planDay(saved as Seed, input, modules, locales);
+        } catch {
+          if (api || kind !== 'trip' || input.action !== 'basics') return error(copy.invalid, 400, api, current);
+          return response(basicsPage(view, current.csrf, kind, input.id!, input.version!, saved, [], input, { kind: 'alert', text: copy.invalid }), 400, false);
+        }
         await saveDocument(sql, kind, proposal.data, instant);
         return showHome(current, api, copy.saved);
       }
@@ -384,7 +390,7 @@ export function createOwner(options: OwnerOptions): (request: Request) => Promis
         if (!Number.isFinite(+expires) || expires <= instant || expires.toISOString().slice(0, 10) !== input.expires ||
           +expires - +instant > 3650 * day) return error(copy.invalid, 400, api, current);
         const link = await share(sql, selection, origin, expires, instant);
-        const invitation = selection.stopId ? new URL(invitePath('trips') + '?lang=' + encodeURIComponent(locale) + '#' + new URL(link).pathname.slice(1), origin).href : undefined;
+        const invitation = kind === 'trip' ? new URL(invitePath('trips') + '?lang=' + encodeURIComponent(locale) + '#' + new URL(link).pathname.slice(1), origin).href : undefined;
         return api ? json({ link, expires: expires.toISOString(), ...(invitation ? { invitation } : {}) }, 201)
           : response(issuedPage(view, current.csrf, link, invitation), 201, false);
       }

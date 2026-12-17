@@ -468,3 +468,39 @@ svg { display: block; flex: none; width: 1.25rem; height: 1.25rem; }
 }
 .trip-shortcuts a:hover { text-decoration: underline; background: var(--wash); }
 .trip-shortcuts svg { flex: none; inline-size: 1.05rem; block-size: 1.05rem; }
+
+.trip-overview { max-inline-size: 66rem; }
+.trip-overview .trip-heading { margin-block-end: .8rem; padding-block: 1.3rem; }
+.trip-overview .trip-heading:has(.brand-heading-art) { min-block-size: 9rem; display: grid; align-items: center; }
+.trip-overview .trip-heading:has(.brand-heading-art) .brand-heading-copy { max-inline-size: min(71%, 31rem); }
+.trip-overview .brand-heading-art {
+  inset-block: -.65rem; inset-inline-end: calc(var(--outer) * -.7);
+  inline-size: min(78%, 46rem); opacity: .9;
+  mask-image: linear-gradient(var(--art-direction), transparent 3%, #0002 42%, #000 78%, #000 93%, transparent),
+    linear-gradient(180deg, transparent, #000 18%, #000 79%, transparent);
+}
+.overview-content { display: grid; gap: 1.25rem; }
+.overview-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .45rem; }
+.overview-actions .overview-primary { background: var(--hero); border-color: var(--hero); color: var(--hero-ink); }
+.overview-actions svg, .overview-next > svg { inline-size: 1.05rem; block-size: 1.05rem; }
+.overview-next {
+  display: flex; align-items: center; justify-content: space-between; gap: .75rem;
+  padding-block: .85rem; padding-inline: .95rem; background: var(--wash);
+  border-radius: .85rem; color: var(--ink); text-decoration: none;
+}
+.overview-next:is(:hover, :focus-visible) strong { text-decoration: underline; }
+.overview-next > span { display: grid; gap: .12rem; min-inline-size: 0; }
+.overview-next-label, .overview-next-date { color: var(--muted); font-size: .9rem; }
+.overview-next strong { font-size: 1.18rem; overflow-wrap: anywhere; }
+.overview-next-date svg { display: inline-block; vertical-align: middle; }
+.trip-overview .itinerary { order: 3; }
+.trip-overview .optional { order: 4; }
+.trip-overview .notice { margin: 0; }
+.trip-overview .day[open] .day-highlight, .trip-overview .timeline .flag[data-kind="planned"] { display: none; }
+@media (min-width: 64rem) {
+  .trip-overview .trip-heading:has(.brand-heading-art) { min-block-size: 11rem; }
+  .trip-overview .availability, .trip-overview .itinerary, .trip-overview .optional { order: 0; }
+  .overview-actions { display: none; }
+}
+@media (forced-colors: active) { .overview-next { border: 1px solid CanvasText; } }
+@media print { .overview-actions { display: none; } }

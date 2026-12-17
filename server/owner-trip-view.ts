@@ -58,6 +58,15 @@ function localizedInputs(view: OwnerView, field: string, title: string, initial:
       dir="${direction}" lang="${e(locale)}" maxlength="100" value="${e(initial[locale] ?? '')}"${!view.fallbackLocale || locale === view.fallbackLocale ? ' required' : ''}></label>`;
   }).join('')}</fieldset>`;
 }
+function planDetailsInput(view: OwnerView, input: Fields, previous?: SeedEvent) {
+  if (input.proposal || previous && previous.kind !== 'trip') return '';
+  const label = e(guideCopy(view.locale).planDetails);
+  return `<fieldset class="owner-fields plan-details-fields"><legend>${label}</legend>${view.enabledLocales.map(locale => {
+    const { direction, nativeName } = packPresentation(locale);
+    const field = translationField('planDetails', locale);
+    return `<label><span class="${view.enabledLocales.length === 1 ? 'sr-only' : ''}" lang="${e(locale)}">${view.enabledLocales.length === 1 ? label : e(nativeName)}</span><textarea name="${e(field)}" lang="${e(locale)}" dir="${direction}" maxlength="2000" rows="3">${e(input[field] ?? previous?.description?.[locale] ?? '')}</textarea></label>`;
+  }).join('')}</fieldset>`;
+}
 function context(trip: Seed, revision: string) {
   return hidden('kind', 'trip') + hidden('id', trip.trip.id) + hidden('version', revision);
 }
@@ -71,7 +80,7 @@ function sharedLinks(view: OwnerView, csrf: string, stops: TripStop[], links: Li
   if (!links.length) return '';
   return `<ul class="owner-list">${links.map(link => {
     const stop = stops.find(item => item.id === link.stopId);
-    return `<li><div><strong>${stop ? copyValue(view, stop.title) : e(view.copy.scheduled)}</strong>
+    return `<li><div><strong>${stop ? copyValue(view, stop.title) : e(uiCopy(view.locale).schedule)}</strong>
       <p class="owner-subtitle">${e(audienceLabel(view, link.role ?? ''))} · ${view.copy.expires} <bdi>${e(link.expires.slice(0,10))}</bdi>
       ${link.revoked ? ' · ' + view.copy.inactive : ''}</p></div>
       ${link.revoked ? '' : form(csrf, hidden('kind','trip') + hidden('reference', link.reference) + submit(view.copy.revoke,'confirm-revoke'))}</li>`;
@@ -119,9 +128,18 @@ export function workbench(view: OwnerView, csrf: string, trip: Seed, stops: Trip
     ${form(csrf, hidden('kind','trip')+hidden('id',id)+hidden('proposal',proposal.id)+submit(copy.declineSuggestion,'dismiss-proposal'))}</div></li>`);
   const repliesSection = `<section id="inbox"><div class="owner-heading"><h2>${e(copy.inbox)}</h2><a class="owner-back" href="${e(workbenchPath(id))}#inbox">${e(copy.refreshInbox)}</a></div>
     ${proposalRows.length || replyRows.length ? `<ul class="owner-list">${[...proposalRows,...replyRows].join('')}</ul>` : `<p>${e(copy.noReplies)}</p>`}</section>`;
+  const fullTripLinks = links.filter(link => !link.stopId);
+  const otherAudiences = trip.audiences.filter(({ id: role }) => role !== 'friends');
+  const shareContext = hidden('kind', 'trip') + hidden('id', id);
+  const canShareWithFriends = trip.audiences.some(({ id: role }) => role === 'friends');
+  const stopLinks = links.filter(link => link.stopId);
+  const createStop = `<a class="control" href="/owner/stop?kind=trip&amp;id=${e(id)}">${e(guideCopy(view.locale).stopInvite)}</a>`;
   return shell(view, `<a class="owner-back" href="/owner">${view.copy.back}</a><div class="owner-workbench" lang="${e(interactionLocale(view.locale))}">
-    <h1>${copyValue(view, trip.trip.title)}</h1>
-    <nav class="workbench-nav" aria-label="${e(copy.schedule)}"><a href="#plan">${e(copy.schedule)}</a><a href="#stops">${e(copy.stops)}</a><a href="#inbox">${e(copy.inbox)}</a></nav>
+    <div class="workbench-title"><h1>${copyValue(view, trip.trip.title)}</h1>
+      <div class="owner-actions">${canShareWithFriends ? form(csrf, shareContext + hidden('role', 'friends') + `<button class="control owner-primary" name="action" value="preview">${icon('share')}${e(guideCopy(view.locale).shareSchedule)}</button>`) : ''}
+      <a class="owner-back" href="/owner/basics?kind=trip&amp;id=${e(id)}">${view.copy.tripDetails}</a></div>
+    </div>
+    ${stops.length || proposalRows.length || replyRows.length ? `<nav class="workbench-nav" aria-label="${e(copy.schedule)}"><a href="#plan">${e(copy.schedule)}</a>${stops.length ? `<a href="#stops">${e(copy.stops)}</a>` : ''}<a href="#inbox">${e(copy.inbox)}</a></nav>` : ''}
     ${next ? `<section class="workbench-next"><h2>${e(copy.upNext)}</h2>${'flight' in next
       ? `<strong>${flightRoute(next.flight)}</strong><p class="workbench-flight-times">${flightTimes(view,next.flight)}</p>`
       : `<strong>${copyValue(view,next.event.title)}</strong><p>${when(view,trip,next.start,next.event.allDay)}</p>`}</section>` : ''}
@@ -137,11 +155,18 @@ export function workbench(view: OwnerView, csrf: string, trip: Seed, stops: Trip
         return `<li><div><strong id="workbench-item-${e(event.id)}">${copyValue(view,event.title)}</strong><p class="owner-subtitle" lang="${e(view.locale)}">${event.allDay ? e(display.allDay) : e(localTimeLabel(event.start, zone, view.locale))}${event.optionalFor?.length ? ' · ' + e(display.optional) : ''}</p></div>
           ${canEditTime(event) ? `<a class="control" aria-describedby="workbench-item-${e(event.id)}" href="${e(editPath(id,event.id))}">${e(copy.editTime)}</a>` : ''}</li>`;
       }).join('')}</ul></div>`).join('') : `<p>${e(copy.noEvents)}</p>`}
-    <a class="owner-back" href="/owner/basics?kind=trip&amp;id=${e(id)}">${view.copy.tripDetails}</a></section>
-    <section id="stops"><div class="owner-heading"><h2>${e(copy.stops)}</h2>
-    <a class="control owner-primary" href="/owner/stop?kind=trip&amp;id=${e(id)}">${e(guideCopy(view.locale).stopInvite)}</a></div>
-    ${stopRows ? `<ul class="owner-list">${stopRows}</ul>` : `<p>${e(copy.noStops)}</p>`}${sharedLinks(view,csrf,stops,links)}</section>
-    ${proposalRows.length ? '' : repliesSection}
+    </section>
+    ${stopRows.length || stopLinks.length ? `<section id="stops"><div class="owner-heading"><h2>${e(copy.stops)}</h2>${createStop}</div>
+      ${stopRows.length ? `<ul class="owner-list">${stopRows}</ul>` : ''}${sharedLinks(view,csrf,stops,stopLinks)}</section>`
+      : `<details id="stops" class="owner-advanced"><summary>${e(copy.stops)}${icon('chevron')}</summary><p>${e(copy.noStops)}</p>${createStop}</details>`}
+    ${!proposalRows.length && (stops.length || replyRows.length) ? repliesSection : ''}
+    <details class="owner-advanced" id="trip-links"${canShareWithFriends ? '' : ' open'}>
+      <summary lang="${interactionMessageLocale(view.locale, 'tripSettingsAndLinks')}">${e(copy.tripSettingsAndLinks)}${icon('chevron')}</summary>
+      ${otherAudiences.length ? form(csrf, shareContext
+        + `<label>${e(copy.linkAudience)}<select name="role" required><option value="" selected disabled>${e(view.copy.view)}</option>${otherAudiences.map(({ id: role }) => `<option value="${e(role)}">${e(audienceLabel(view, role))}</option>`).join('')}</select></label>`
+        + submit(copy.previewScope, 'preview'), 'stop-share-form') : ''}
+      ${sharedLinks(view,csrf,[],fullTripLinks)}
+    </details>
   </div>`, csrf, feedback ? { kind: 'status', text: feedback } : undefined);
 }
 
@@ -167,16 +192,16 @@ export function timingEditor(view: OwnerView, csrf: string, trip: Seed, revision
   const start = input.start ?? (previous ? localClockValue(previous.start,zone) : '');
   const end = input.end ?? '';
   const details = previous ? hidden('mode','move') + (input.proposal ? hidden('proposal',input.proposal) : '') :
-    hidden('mode','new') + localizedInputs(view,'planTitle',copy.eventTitle,Object.fromEntries(view.enabledLocales.map(locale => [locale,input[translationField('planTitle',locale)] ?? '']))) +
-    `<fieldset><legend>${e(copy.chooseAudience)}</legend>${trip.audiences.map(({ id }) => `<label class="owner-checkbox"><input type="checkbox" name="audience.${id}"${input['audience.'+id] === 'on' ? ' checked' : ''}>${e(audienceLabel(view,id))}</label>`).join('')}</fieldset>`+
-    `<label>${e(copy.chooseStop)}<select name="stop"><option value="">${e(copy.none)}</option>${stops.map(stop => `<option value="${stop.id}"${stop.id===input.stop?' selected':''}>${e(resolveContent(stop.title,view.locale,view.fallbackLocale)?.text ?? stop.id)}</option>`).join('')}</select></label>`;
+    hidden('mode','new') + localizedInputs(view,'planTitle',copy.eventTitle,Object.fromEntries(view.enabledLocales.map(locale => [locale,input[translationField('planTitle',locale)] ?? ''])));
+  const audience = previous ? '' : `<fieldset><legend>${e(copy.chooseAudience)}</legend>${trip.audiences.map(({ id }) => `<label class="owner-checkbox"><input type="checkbox" name="audience.${id}"${input['audience.'+id] === 'on' || (!input.mode && id === 'self') ? ' checked' : ''}>${e(audienceLabel(view,id))}</label>`).join('')}</fieldset>`;
+  const stop = !previous && stops.length ? `<label>${e(copy.chooseStop)}<select name="stop"><option value="">${e(copy.none)}</option>${stops.map(stop => `<option value="${stop.id}"${stop.id===input.stop?' selected':''}>${e(resolveContent(stop.title,view.locale,view.fallbackLocale)?.text ?? stop.id)}</option>`).join('')}</select></label>` : '';
   return shell(view,`${tripBack(view, trip, input.proposal ? 'inbox' : 'plan')}
     <section lang="${e(interactionLocale(view.locale))}"><h1>${e(previous ? copy.editTime : copy.addPlan)}</h1>
     ${previous ? `<p>${copyValue(view,previous.title)}</p>` : ''}
     ${form(csrf,context(trip,revision)+hidden('item',item)+details+
       `<label>${e(previous ? copy.newStart : copy.startTime)}<input type="datetime-local" name="start" value="${e(start)}" required></label>
       ${previous ? '' : `<label>${e(copy.endTime)}<input type="datetime-local" name="end" value="${e(end)}"></label>`}
-      <p class="owner-subtitle">${e(copy.tripTime)} · <bdi>${e(zone)}</bdi></p>`+submit(copy.reviewChange,'plan-review',true))}</section>`,csrf,error ? { kind:'alert', text:error } : undefined);
+      <p class="owner-subtitle">${e(copy.tripTime)} · <bdi>${e(zone)}</bdi></p>`+planDetailsInput(view,input,previous)+audience+stop+submit(copy.reviewChange,'plan-review',true))}</section>`,csrf,error ? { kind:'alert', text:error } : undefined);
 }
 
 export function reviewTiming(view: OwnerView, csrf: string, trip: Seed, revision: string, edit: TripEdit, input: Fields, proof: string) {
@@ -188,7 +213,7 @@ export function reviewTiming(view: OwnerView, csrf: string, trip: Seed, revision
     <section lang="${e(interactionLocale(view.locale))}"><h1>${e(copy.reviewChange)}</h1><p>${copyValue(view,event.title)}</p>
     <dl class="workbench-changes">${previous ? `<div><dt>${e(copy.currentTime)}</dt><dd>${when(view,trip,previous.start)}</dd></div>` : ''}
     <div><dt>${e(copy.proposedTime)}</dt><dd>${when(view,trip,event.start)}</dd></div>
-    <div><dt>${e(copy.linkAudience)}</dt><dd>${event.visibility.map(role => e(audienceLabel(view,role))).join(' · ')}</dd></div>${edit.stop ? `<div><dt>${e(copy.stops)}</dt><dd>${copyValue(view,edit.stop.title)}</dd></div>` : ''}</dl>
+    <div><dt>${e(copy.linkAudience)}</dt><dd>${event.visibility.map(role => e(audienceLabel(view,role))).join(' · ')}</dd></div>${event.description ? `<div><dt>${e(guideCopy(view.locale).planDetails)}</dt><dd>${copyValue(view,event.description)}</dd></div>` : ''}${edit.stop ? `<div><dt>${e(copy.stops)}</dt><dd>${copyValue(view,edit.stop.title)}</dd></div>` : ''}</dl>
     ${conflict ? `<p class="notice" role="status">${e(copy.clash)} ${'flightNumber' in conflict ? flightRoute(conflict) : copyValue(view,conflict.title)}.</p>` : ''}
     ${conflict && firstOpen ? `<p lang="${interactionMessageLocale(view.locale, 'nextOpenTime')}">${e(copy.nextOpenTime)} · ${when(view,trip,firstOpen)}</p>` : ''}
     ${!conflict ? `<p>${e(copy.existingLinks)}</p>` : ''}

@@ -120,12 +120,16 @@ async function verifyInstall(name, locales, { trips = true, stays = false, catal
         }
       }
       assert.ok(tripPreview, 'The intended traveler scope must include the plan.');
-      const { link } = await request({ action: 'issue', ...tripScope, preview: tripPreview.preview, expires: date(14) }, 201);
+      const { link, invitation } = await request({ action: 'issue', ...tripScope, preview: tripPreview.preview, expires: date(14) }, 201);
       links.trip = link;
+      assert.throws(() => createViewer(new URL('/invite/trip#invalid', origin)), TypeError);
       const identities = [];
       for (const locale of locales) {
         const viewer = createViewer(link, { locale });
+        const fromChat = createViewer(invitation, { locale });
         const itinerary = await viewer.snapshot();
+        assert.equal((await fromChat.snapshot()).revision, itinerary.revision);
+        assert.equal(fromChat.calendar(), viewer.calendar());
         assert.equal(itinerary.locale, locale);
         assert.equal(itinerary.title, text[locale].trip);
         assert.ok(itinerary.items.some((item) => item.title === text[locale].event));

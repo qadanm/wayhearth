@@ -72,6 +72,7 @@ export interface Seed {
   trip: {
     id: string;
     title: Localized;
+    friendsTitle?: Localized;
     timeZone: string;
     travelStartLocalDate: string;
     travelEndLocalDate: string;

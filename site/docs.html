@@ -27,7 +27,7 @@
         <a href="#cloudflare">Cloudflare Workers</a>
         <a href="#self-host">Node and Docker</a>
         <a href="#configure">Configure your installation</a>
-        <a href="#share">Share a recipient link</a>
+        <a href="#share">Share a trip</a>
         <a href="#backup">Back up and restore</a>
         <a href="#integrate">Read a trip from code</a>
       </nav>
@@ -63,9 +63,13 @@ npm start</code></pre>
           <p>Write each plan in the languages its recipients use. Preview a link in each enabled language before sharing it.</p>
         </section>
         <section id="share">
-          <h2>Share a recipient link</h2>
-          <p>To invite friends to one part of a trip, open the trip, choose <strong>Invite people to a stop</strong>, and select the plans they can reply to. Choose who can see it and open the link preview. For a read-only itinerary, open <strong>Trip settings and full-trip links</strong> and choose <strong>Share itinerary</strong>.</p>
-          <p>Check the preview before setting an expiration and creating the link. Anyone with the link can open that view until it expires or you revoke it. When the time changes, publish the update from the trip. The same link opens the updated plan.</p>
+          <h2>Share a trip</h2>
+          <ol>
+            <li>Open the trip and choose <strong>Share itinerary</strong> for a link you can send to friends. Select <strong>Friends</strong> when adding a plan that belongs on this view. In <strong>Trip details</strong> you can give the link a title of its own.</li>
+            <li>Check what friends will see, set an expiration, and create the link. Copy it into the conversation or use your device’s share menu.</li>
+            <li>Publish changes from the organizer. The same link opens the updated itinerary.</li>
+          </ol>
+          <p>Use <strong>Trip settings and full-trip links</strong> to choose a different audience. For RSVPs or time suggestions, choose <strong>Invite people to a stop</strong> and select only the plans you want people to reply to. Anyone who receives a link can open its assigned view until it expires or you revoke it.</p>
           <p>On Cloudflare, use the HTTPS address of your Worker. On Node or Docker, configure an HTTPS reverse proxy that preserves the incoming <code>Host</code> header and set <code>WAYHEARTH_ORIGIN</code> to that origin. Keep complete recipient URLs out of request logs.</p>
         </section>
         <section id="backup">

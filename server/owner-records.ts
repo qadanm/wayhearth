@@ -331,8 +331,14 @@ export async function reviseBasics(sql: Sql, kind: ShareKind, data: RecordType, 
   if (kind === 'trip') {
     const trip = data as Seed;
     const title = localizedFields(fields, 'title', locales, trip.trip.title);
+    const friendsTitle = { ...trip.trip.friendsTitle };
+    for (const locale of locales.enabledLocales) {
+      const field = translationField('friendsTitle', locale);
+      if (Object.hasOwn(fields, field)) friendsTitle[locale] = fields[field]?.trim() ?? '';
+    }
     const oldTitle = JSON.stringify(trip.trip.title);
-    return normalizedDocument('trip', { ...trip, trip: { ...trip.trip, title }, events: trip.events.map((event) =>
+    return normalizedDocument('trip', { ...trip, trip: { ...trip.trip, title,
+      friendsTitle: Object.values(friendsTitle).some(Boolean) ? friendsTitle : undefined }, events: trip.events.map((event) =>
       event.kind === 'trip' && JSON.stringify(event.title) === oldTitle ? { ...event, title } : event) }, modules, locales);
   }
   const { stay, member, trips } = data as StayImport;

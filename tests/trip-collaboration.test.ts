@@ -51,6 +51,7 @@ test('stop invitations project each audience, collect independent replies, and p
     database.migrate();
     const seed = starter('trip', { start:'2028-05-21', end:'2028-05-22', zone:'Etc/UTC',
       titleEn:'Private weekend title' }, now, modules, locales).data as Seed;
+    seed.trip.friendsTitle = { en: 'Weekend by the harbor' };
     seed.trip.hostVisitStart = '2028-05-20';
     seed.airports = {
       SJC: { city:'San José', cityLabel:display('San José'), timeZone:'Etc/UTC' },
@@ -85,7 +86,29 @@ test('stop invitations project each audience, collect independent replies, and p
     const organizerHtml = await workbench();
     assert.match(organizerHtml,/AS707/);
     assert.match(organizerHtml,/datetime="2028-05-20T23:30:00Z"/);
-    assert.doesNotMatch(organizerHtml,/<option value="mom"/);
+    assert.match(organizerHtml, /name="role" value="friends"[^]*?Share itinerary/);
+    assert.doesNotMatch(organizerHtml.match(/<section id="stops">[^]*?<\/section>/)![0], /<option value="mom"/);
+    const generalPreview = await (await host('preview',{role:'friends'})).json() as { preview:string; schedule:{title:string}[] };
+    assert.deepEqual(generalPreview.schedule.map(entry => entry.title), ['Dinner by the pier', 'other-location']);
+    const generalIssue = await viewer(new Request(origin+'/owner', {
+      method: 'POST', headers: { Origin: origin, Cookie: hostCookie },
+      body: new URLSearchParams({ action:'issue', csrf, kind:'trip', id:aid, role:'friends', preview:generalPreview.preview, expires:'2028-05-30' }),
+    }));
+    assert.equal(generalIssue.status, 201);
+    const generalChatUrl = new URL((await generalIssue.text()).match(/id="invitation-url"[^>]+value="([^"]+)"/)![1]);
+    assert.equal(generalChatUrl.pathname, '/invite/trip');
+    const generalLink = origin + '/' + generalChatUrl.hash.slice(1);
+    const generalViewer = await viewer(new Request(generalLink));
+    assert.equal(generalViewer.headers.get('Cache-Control'), 'private, no-store');
+    assert.equal(generalViewer.headers.get('Set-Cookie'), null);
+    const generalHtml = await generalViewer.text();
+    assert.match(generalHtml, /trip-overview/);
+    assert.match(generalHtml, /Weekend by the harbor/);
+    assert.match(generalHtml, /Dinner by the pier/);
+    assert.doesNotMatch(generalHtml, /Private weekend title|family-plan|AS707|data-reply-api|Trip updates/);
+    const generalUids = async () => new ICAL.Component(ICAL.parse(await (await viewer(new Request(generalLink+'/calendar.ics'))).text()))
+      .getAllSubcomponents('vevent').map(entry => entry.getFirstPropertyValue('uid')).sort();
+    const generalBefore = await generalUids();
     const inFlight = {version,item:'meet',mode:'move',start:'2028-05-20T22:15'};
     const blocked = await (await host('plan-review',inFlight)).json() as { conflict:string; firstOpen:string; proof:string };
     assert.equal(blocked.conflict,'sample-leg');
@@ -168,13 +191,18 @@ test('stop invitations project each audience, collect independent replies, and p
     assert.equal(updated.items[0].id,item);
     assert.match(updated.items[0].start,/T21:00/);
     assert.equal(await uid(friends.link),originalUid);
+    const generalAfter = await (await viewer(new Request(generalLink+'/api/snapshot'))).json() as TripSnapshot;
+    const changedPlan = generalAfter.items.find(entry => entry.id === item)!;
+    assert.match(changedPlan.start, /T21:00/);
+    assert.deepEqual(await generalUids(), generalBefore);
     assert.equal((await post(friends.link,aCookie,{...controls,item,action:'respond',choice:'going'})).status,409);
     assert.match(await (await viewer(new Request(friends.link,{headers:{Cookie:aCookie}}))).text(),/The timing changed. Please reply again./);
     assert.equal(await database.db.prepare('SELECT COUNT(*) AS n FROM trip_time_proposals WHERE closed_at IS NULL').first('n'),0);
-    assert.equal((await host('revoke',{reference:await database.db.prepare("SELECT substr(digest,1,16) AS reference FROM audience_links WHERE role='friends'").first<string>('reference') ?? ''})).status,200);
+    assert.equal((await host('revoke',{reference:await database.db.prepare("SELECT substr(digest,1,16) AS reference FROM audience_links WHERE role='friends' AND stop_id IS NOT NULL").first<string>('reference') ?? ''})).status,200);
     assert.equal((await viewer(new Request(friends.link))).status,404);
     assert.equal((await viewer(new Request(family.link))).status,200);
     assert.equal((await viewer(new Request(friends.link+'/calendar.ics'))).status,404);
+    assert.equal((await viewer(new Request(generalLink))).status,200);
   } finally {
     database.close();
     await rm(folder,{force:true,recursive:true});

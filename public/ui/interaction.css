@@ -26,6 +26,8 @@
 .reply-feedback { color: var(--muted); font-size: .93rem; }
 @media (max-width: 40rem) { .trip-response .tool-actions { gap: .35rem; } }
 .owner-workbench { display: grid; gap: 1.15rem; }
+.workbench-title { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .7rem 1.15rem; }
+.owner-frame .workbench-title h1 { margin: 0; }
 .owner-workbench section { scroll-margin-block-start: 1rem; }
 .owner-workbench section + section { margin-block-start: .35rem; }
 .workbench-nav { display: flex; gap: .45rem; flex-wrap: wrap; border-block-end: 1px solid var(--line); }
@@ -36,16 +38,15 @@
 .workbench-next p { color: var(--hero-muted); }
 .workbench-flight-times > span, .stop-entries small > span { display: block; }
 .owner-frame .owner-trip-row > a { align-self: center; }
-.owner-trip-options { flex-basis: 100%; }
-.owner-trip-options > summary, .owner-advanced > summary {
+.owner-advanced > summary {
   display: flex; align-items: center; gap: .5rem; min-block-size: 2.75rem; color: var(--green);
 }
-.owner-trip-options[open] > summary svg, .owner-advanced[open] > summary svg { transform: rotate(180deg); }
-.owner-trip-options > .owner-actions { padding-block: .4rem; }
+.owner-advanced[open] > summary svg { transform: rotate(180deg); }
 .workbench-day { margin-block-start: 1rem; }
 .workbench-day h3 { color: var(--muted); font-size: 1rem; }
 .owner-workbench .stop-share-form { display: flex; align-items: end; gap: .55rem; flex-wrap: wrap; }
 .stop-share-form label { min-inline-size: min(11rem, 100%); }
+.owner-frame .plan-details-fields textarea { inline-size: 100%; font: inherit; }
 .stop-entries .owner-checkbox { min-block-size: 2.75rem; padding-block: .25rem; }
 .stop-entries small { display: block; color: var(--muted); }
 .workbench-changes { margin-block: .75rem; border-block: 1px solid var(--line); }

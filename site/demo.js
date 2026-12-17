@@ -152,8 +152,6 @@ function paintReply() {
   const event = demo.querySelector('[data-demo-stop-event]');
   event.dataset.start = trial.moved ? '20270508T230000Z' : '20270508T220000Z';
   event.dataset.end = trial.moved ? '20270509T010000Z' : '20270509T000000Z';
-  demo.querySelector('[data-demo-stop-detail]').textContent = trial.moved ? 'Meet near the harbor from 4 to 6 PM.' : 'Meet near the harbor from 3 to 5 PM.';
-  demo.querySelector('#friends .demo-next h3').textContent = 'Free to meet after ' + (trial.moved ? '4 PM' : '3 PM');
   replyDemo.querySelector('[data-demo-reply-status]').textContent = trial.choice ? 'Reply saved. ' + trial.choice + '.'
     : trial.moved ? 'The time changed on this same link. Reply again for 4:00 PM.'
     : trial.proposed ? 'Suggestion sent in the demo. Switch to organizer to publish it.' : '';
