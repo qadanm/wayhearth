@@ -1,0 +1,47 @@
+{
+  "$schema": "../schemas/installation.schema.json",
+  "schemaVersion": 1,
+  "brand": {
+    "name": "Willow Welcome",
+    "theme": "open-door",
+    "artwork": false,
+    "appearance": "dark",
+    "lightAccent": "#214258",
+    "darkAccent": "#BDDDF0",
+    "labels": {
+      "trips.en": "Willow Trips",
+      "stays.en": "Willow Welcome"
+    }
+  },
+  "modules": {
+    "trips": true,
+    "stays": true
+  },
+  "localization": {
+    "defaultLocale": "en",
+    "enabledLocales": [
+      "en"
+    ],
+    "initialLocalePolicy": "configured-default",
+    "authoredContentPolicy": "strict",
+    "preferenceScope": "willow"
+  },
+  "defaults": {
+    "timeZone": "Asia/Amman",
+    "currency": "JOD",
+    "units": "metric",
+    "linkTtlDays": 14
+  },
+  "privacy": {
+    "viewerAccess": "read-only-capability",
+    "viewerIndexing": false,
+    "telemetry": false,
+    "allowExternalEmbeds": false,
+    "privateContentOffline": false
+  },
+  "providers": {
+    "mode": "manual",
+    "enabled": []
+  },
+  "calendarUidNamespace": "willow.invalid"
+}

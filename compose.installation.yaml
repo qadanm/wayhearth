@@ -1,0 +1,13 @@
+services:
+  wayhearth:
+    environment:
+      WAYHEARTH_CONFIG: /etc/wayhearth/installation.json
+      WAYHEARTH_LOCALES: /etc/wayhearth/locales
+      WAYHEARTH_CATALOGS: /etc/wayhearth/catalogs
+    volumes:
+      - type: bind
+        source: ${WAYHEARTH_INSTALLATION_DIR:?Set WAYHEARTH_INSTALLATION_DIR to your installation directory}
+        target: /etc/wayhearth
+        read_only: true
+        bind:
+          create_host_path: false

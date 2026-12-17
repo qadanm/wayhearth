@@ -1,0 +1,20 @@
+services:
+  wayhearth:
+    image: ${WAYHEARTH_IMAGE:-wayhearth:local}
+    build: .
+    init: true
+    restart: unless-stopped
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    environment:
+      WAYHEARTH_ORIGIN: ${WAYHEARTH_ORIGIN:-http://127.0.0.1:8787}
+      WAYHEARTH_LOCAL_PORT_PROXY: "1"
+    ports:
+      - "127.0.0.1:${WAYHEARTH_HOST_PORT:-8787}:8787"
+    volumes:
+      - wayhearth-data:/var/lib/wayhearth
+volumes:
+  wayhearth-data:

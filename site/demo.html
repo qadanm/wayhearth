@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Explore a fictional trip and stay from each recipient’s point of view.">
+  <link rel="icon" href="./assets/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./assets/touch-icon.png" sizes="180x180">
+  <link rel="stylesheet" href="./site.css">
+  <title>A weekend in Alder Bay · Wayhearth</title>
+  <script type="module" src="./demo.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to main content</a>
+  <header class="site-head frame">
+    <a class="wordmark" href="./"><img lang="en" src="./assets/wayhearth-lockup.svg" width="105" height="24" alt="Wayhearth"></a>
+    <nav aria-label="Site"><a href="./docs.html">Docs</a></nav>
+  </header>
+  <main id="main" class="frame demo" data-demo data-copied="Example link copied." data-download-error="The calendar could not be prepared. Try again." data-downloaded="Calendar download started." data-saved-message="Idea saved in this browser session." data-removed-message="Idea removed from this browser session.">
+    <div class="demo-heading">
+      <picture class="demo-scene" aria-hidden="true">
+        <source media="(max-width: 45rem)" srcset="./assets/alder-bay-600.webp">
+        <img src="./assets/alder-bay-1120.webp" width="1120" height="747" alt="">
+      </picture>
+      <h1>A weekend in Alder Bay</h1>
+      <p>Explore a fictional trip and stay from each recipient’s point of view.</p>
+    </div>
+    <nav class="demo-views" aria-label="Choose a view"><a href="#traveler" data-view-link>Traveler</a><a href="#friends" data-view-link>Friends</a><a href="#guest" data-view-link>Guest</a></nav>
+    <p class="site-sr" role="status" data-announcer></p>
+    <section class="demo-view" id="traveler" aria-labelledby="traveler-title">
+      <div class="demo-view-title"><h2 id="traveler-title">Traveler view</h2><p>The traveler sees the departure times and the optional plan.</p></div>
+      <div class="demo-next"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="14" rx="3"/><path d="M5 11h14m-7-7v7m-4 7-2 3m10-3 2 3M8 15h.01m8 0h.01"/></svg><div><h3>Meet at Cedar Landing station</h3><p>Pacific time · Saturday, May 8</p></div></div>
+      <div class="demo-actions" data-controls hidden>
+        <button type="button" class="demo-button" data-calendar><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-13 5h6m-3-3v6"/></svg>Download calendar</button>
+        <button type="button" class="demo-button" data-share><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-4 4 4-4 4 4m1 4h2a1 1 0 0 1 1 1v8H4v-8a1 1 0 0 1 1-1h2"/></svg>Share example</button>
+        <label class="demo-copy" data-copy hidden>Copy this example link<input type="url" dir="ltr" readonly></label>
+      </div>
+      <section class="demo-detail" aria-labelledby="traveler-plan">
+        <h3 id="traveler-plan">Day plan</h3>
+        <ol class="demo-timeline">
+          <li data-event="station" data-start="20270508T162000Z" data-end="20270508T163500Z"><time datetime="2027-05-08T09:20:00-07:00">9:20 AM</time><div><strong data-event-title>Cedar Landing station</strong></div></li>
+          <li data-event="train" data-start="20270508T170500Z" data-end="20270508T181000Z"><time datetime="2027-05-08T10:05:00-07:00">10:05 AM</time><div><strong data-event-title>Train to Alder Bay</strong></div></li>
+        </ol>
+        <details><summary>Optional afternoon</summary>
+          <ol class="demo-timeline">
+            <li data-event="harbor" data-start="20270508T200000Z" data-end="20270508T204000Z" data-optional><time datetime="2027-05-08T13:00:00-07:00">1:00 PM</time><div><strong data-event-title>Walk around the harbor</strong></div></li>
+          </ol>
+          <button type="button" class="demo-button" data-calendar="optional" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-13 5h6m-3-3v6"/></svg>Download optional calendar</button>
+        </details>
+      </section>
+    </section>
+    <section class="demo-view" id="friends" aria-labelledby="friends-title">
+      <div class="demo-view-title"><h2 id="friends-title">Friends view</h2><p>Friends see the time set aside to meet.</p></div>
+      <div class="demo-next"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 19v-1a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v1m2-14a3 3 0 0 1 0 6m1 2a5 5 0 0 1 3 5v1"/></svg><div><h3>Free to meet after 3 PM</h3><p>Saturday, May 8 · Alder Bay</p></div></div>
+      <div class="demo-actions" data-controls hidden>
+        <button type="button" class="demo-button" data-calendar><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-13 5h6m-3-3v6"/></svg>Download calendar</button>
+        <button type="button" class="demo-button" data-share><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-4 4 4-4 4 4m1 4h2a1 1 0 0 1 1 1v8H4v-8a1 1 0 0 1 1-1h2"/></svg>Share example</button>
+        <label class="demo-copy" data-copy hidden>Copy this example link<input type="url" dir="ltr" readonly></label>
+      </div>
+      <section class="demo-detail" aria-labelledby="friends-plan">
+        <h3 id="friends-plan">Day plan</h3>
+        <ol class="demo-timeline">
+          <li data-event="meet" data-start="20270508T220000Z" data-end="20270509T000000Z"><time datetime="2027-05-08T15:00:00-07:00">3:00 PM</time><div><strong data-event-title>Meet near the harbor</strong><p>Meet near the harbor from 3 to 5 PM.</p></div></li>
+        </ol>
+        <details><summary>Sunday</summary><p>There’s no time set aside to meet that day.</p></details>
+      </section>
+    </section>
+    <section class="demo-view" id="guest" aria-labelledby="guest-title">
+      <div class="demo-view-title"><h2 id="guest-title">Guest view</h2><p>The guest sees arrival instructions, the home guide and nearby ideas.</p></div>
+      <div data-event="arrival" data-start="20270509T000000Z" data-end="20270509T003000Z">
+        <div class="demo-next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 9-8 9 8M5 10v10h14V10m-9 10v-6h4v6"/></svg><div><h3 data-event-title>Meet your host at the library</h3><p>Saturday, May 8 · 5:00 PM</p></div></div>
+      </div>
+      <div class="demo-actions" data-controls hidden>
+        <button type="button" class="demo-button" data-calendar><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-13 5h6m-3-3v6"/></svg>Download calendar</button>
+        <button type="button" class="demo-button" data-share><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-4 4 4-4 4 4m1 4h2a1 1 0 0 1 1 1v8H4v-8a1 1 0 0 1 1-1h2"/></svg>Share example</button>
+        <label class="demo-copy" data-copy hidden>Copy this example link<input type="url" dir="ltr" readonly></label>
+      </div>
+      <section class="demo-detail" aria-labelledby="guest-idea">
+        <h3 id="guest-idea">Nearby idea</h3>
+        <div class="demo-idea"><div><strong>Alder Bay waterfront walk</strong><p>About 40 minutes · Free</p></div>
+          <button type="button" class="demo-button" aria-pressed="false" data-save data-saved="Saved" data-unsaved="Save idea" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v17l-6-4-6 4V3Z"/></svg><span>Save idea</span></button>
+        </div>
+        <details><summary>Home guide</summary><p>If your arrival time changes, message your host before heading to the library.</p></details>
+      </section>
+    </section>
+  </main>
+  <footer class="site-foot frame"><a href="./">Back to Wayhearth</a><a href="./docs.html">Read the setup guide</a></footer>
+</body>
+</html>

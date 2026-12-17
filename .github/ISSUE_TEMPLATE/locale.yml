@@ -1,0 +1,23 @@
+name: Language pack or translation
+description: Request a language or report a localization problem.
+title: 'Locale: '
+body:
+  - type: input
+    id: locale
+    attributes:
+      label: Locale tag
+      description: Use a BCP 47 tag such as de-DE or nl-NL.
+    validations:
+      required: true
+  - type: textarea
+    id: strings
+    attributes:
+      label: Wording and context
+      description: Share the message key or screen, the observed text, and your suggested wording using a fictional example.
+    validations:
+      required: true
+  - type: textarea
+    id: direction
+    attributes:
+      label: Rendering or formatting details
+      description: Include script direction, device type and any mixed text, calendar or PDF behavior involved.

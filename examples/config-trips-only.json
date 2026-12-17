@@ -1,0 +1,39 @@
+{
+  "$schema": "../schemas/installation.schema.json",
+  "schemaVersion": 1,
+  "brand": {
+    "name": "Journey Notebook",
+    "theme": "open-door",
+    "appearance": "system"
+  },
+  "modules": {
+    "trips": true,
+    "stays": false
+  },
+  "localization": {
+    "defaultLocale": "en",
+    "enabledLocales": [
+      "en"
+    ],
+    "initialLocalePolicy": "configured-default",
+    "authoredContentPolicy": "strict",
+    "preferenceScope": "notebook-demo"
+  },
+  "defaults": {
+    "timeZone": "Europe/Paris",
+    "currency": "EUR",
+    "units": "metric",
+    "linkTtlDays": 30
+  },
+  "privacy": {
+    "viewerAccess": "read-only-capability",
+    "viewerIndexing": false,
+    "telemetry": false,
+    "allowExternalEmbeds": false,
+    "privateContentOffline": false
+  },
+  "providers": {
+    "mode": "manual",
+    "enabled": []
+  }
+}

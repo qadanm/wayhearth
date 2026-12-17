@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "id": "reading-room",
+  "activities": [
+    {
+      "id": "reading-room-public-library",
+      "title": {
+        "en": "Reading room visit"
+      },
+      "pitch": {
+        "en": "A quiet stop at the fictional public library."
+      },
+      "area": {
+        "en": "Willow District"
+      },
+      "location": "Willow District public library",
+      "tags": [
+        "reading",
+        "quiet"
+      ],
+      "category": "nearby",
+      "effort": "quick",
+      "travel": {
+        "en": "Check how you’ll get there and back."
+      },
+      "onSite": [
+        25,
+        60
+      ],
+      "transitBuffer": 20,
+      "solo": true,
+      "daylight": false,
+      "indoor": true,
+      "evening": false,
+      "minimumAge": 0,
+      "priority": "recommended",
+      "status": "needs_check",
+      "checkedOn": "2026-11-10",
+      "price": {
+        "admission": null,
+        "sharedParking": null,
+        "extrasPerPerson": null,
+        "status": "unknown"
+      },
+      "priceNote": {
+        "en": "Example only. Confirm the price separately."
+      },
+      "hours": {
+        "en": "Confirm opening hours before going."
+      },
+      "checks": {
+        "en": "Fictional location for the installation walkthrough."
+      },
+      "sources": [
+        "https://example.org/reading-room"
+      ]
+    }
+  ]
+}

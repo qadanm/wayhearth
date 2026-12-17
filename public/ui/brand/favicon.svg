@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><style>
+  svg { color: #173e30; --leaf: #98692e; }
+  @media (prefers-color-scheme: dark) { svg { color: #fbfbef; --leaf: #e8b675; } }
+  @media (forced-colors: active) { svg { color: CanvasText; --leaf: CanvasText; } }
+</style><path fill="currentColor" d="M 1.65 21.75 L 1.65 10.6 C 1.65 5.2 6.1 1.7 11.65 1.7 C 15.92 1.7 19.72 3.28 22.35 5.85 L 22.35 20.1 L 18.42 18.82 L 18.42 7.91 C 16.63 6.34 14.03 5.62 11.73 5.62 C 8.4 5.62 5.58 7.57 5.58 10.85 L 5.58 20.46 Z"/><path fill="currentColor" d="M 9.05 10.52 L 14.95 8.7 L 14.95 19.82 L 9.05 22.24 Z"/></svg>

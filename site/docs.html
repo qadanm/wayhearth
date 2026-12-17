@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Install Wayhearth, configure Trips and Stays, and share a scoped itinerary.">
+  <link rel="icon" href="./assets/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./assets/touch-icon.png" sizes="180x180">
+  <link rel="stylesheet" href="./site.css">
+  <title>Run Wayhearth · Setup guide</title>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to main content</a>
+  <header class="site-head frame">
+    <a class="wordmark" href="./"><img lang="en" src="./assets/wayhearth-lockup.svg" width="105" height="24" alt="Wayhearth"></a>
+    <nav aria-label="Site"><a href="./demo.html">Demo</a></nav>
+  </header>
+  <main id="main" class="frame">
+    <div class="docs-heading">
+      <h1>Run Wayhearth</h1>
+      <p>Set up the organizer on your computer. When you’re ready, share a trip or guest guide from an HTTPS address you control.</p>
+    </div>
+    <div class="docs-body">
+      <nav aria-label="In this guide">
+        <a href="#self-host">First start</a>
+        <a href="#configure">Configure your installation</a>
+        <a href="#share">Share a recipient link</a>
+        <a href="#backup">Back up and restore</a>
+        <a href="#integrate">Read a trip from code</a>
+      </nav>
+      <article>
+        <section id="self-host">
+          <h2>First start</h2>
+          <p>Use Node 24.22 or later in the Node 24 release line. Run these commands from the repository root.</p>
+          <pre><code>npm ci
+npm run build:exports
+npm run wayhearth -- init-owner
+npm start</code></pre>
+          <p>Open <a href="http://127.0.0.1:8787/owner">the local organizer</a> and enter the key in <code>~/.local/share/wayhearth/owner.key</code>. Keep that file private. Set <code>WAYHEARTH_DATA_DIR</code> before setup to move the key and database to a different private directory.</p>
+        </section>
+        <section id="configure">
+          <h2>Configure your installation</h2>
+          <p>Start with one of the installation JSON files in <code>examples/</code>. Choose Trips, Stays, or both. Set <code>WAYHEARTH_CONFIG</code> to its path before starting the server.</p>
+          <pre><code>WAYHEARTH_CONFIG=./examples/config-trips-only.json npm start</code></pre>
+          <p>Manual mode works without external service credentials.</p>
+          <h3>Add an installed language</h3>
+          <p>Put a language pack’s <code>manifest.json</code> and <code>messages.json</code> in its own directory. Set <code>WAYHEARTH_LOCALES</code> to the directory that contains all your packs. For the Dutch example, set <code>localization.enabledLocales</code> to <code>["nl-NL"]</code>, <code>localization.defaultLocale</code> to <code>"nl-NL"</code>, and add the pack mapping below.</p>
+          <pre><code>"packs": [{ "locale": "nl-NL", "packId": "nl-nl" }]</code></pre>
+          <p>Write each plan in the languages its recipients use. Preview a link in each enabled language before sharing it.</p>
+        </section>
+        <section id="share">
+          <h2>Share a recipient link</h2>
+          <p>To invite friends to one part of a trip, open the trip, add a stop, and select the plans for that stop. Choose who can see it and open the link preview. For an itinerary across the entire trip, open <strong>Trip settings and full-trip links</strong> in the organizer.</p>
+          <p>Check the preview before setting an expiration and creating the link. Anyone with the link can open that view until it expires or you revoke it. When the time changes, publish the update from the trip. The same link opens the updated plan.</p>
+          <p>For access outside your computer, configure your HTTPS reverse proxy and set <code>WAYHEARTH_ORIGIN</code> to the exact HTTPS origin. Preserve the incoming <code>Host</code> header and keep complete recipient URLs out of access logs.</p>
+        </section>
+        <section id="backup">
+          <h2>Back up and restore</h2>
+          <p>Before upgrading, create a backup in a private directory. Restore it to a new file in a separate installation, then verify you can open that copy and check its link state before switching an active installation over.</p>
+          <pre><code>npm run wayhearth -- backup "$BACKUP_PATH"
+npm run wayhearth -- restore "$BACKUP_PATH" "$RESTORE_PATH"</code></pre>
+        </section>
+        <section id="integrate">
+          <h2>Read a trip from code</h2>
+          <p>Install the viewer SDK from GitHub Releases and pass it a recipient URL. <code>snapshot()</code> returns the data scoped to that link.</p>
+          <pre><code>import { createViewer } from '@qadanm/wayhearth'
+
+const viewer = createViewer(viewerUrl)
+const { items } = await viewer.snapshot()</code></pre>
+        </section>
+      </article>
+    </div>
+  </main>
+  <footer class="site-foot frame"><a href="./">Back to Wayhearth</a><a href="./demo.html">Try the demo</a><a href="https://github.com/qadanm/wayhearth">Source on GitHub</a></footer>
+</body>
+</html>

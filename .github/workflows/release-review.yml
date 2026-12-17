@@ -1,0 +1,33 @@
+name: Release artifacts
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24.22.3'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
+      - run: npm run check:agent
+      - run: npm run pack:release -- "$RUNNER_TEMP/wayhearth"
+      - run: npm sbom --omit=dev --sbom-format cyclonedx > "$RUNNER_TEMP/wayhearth/wayhearth-runtime.cdx.json"
+      - name: Write checksums
+        working-directory: ${{ runner.temp }}/wayhearth
+        run: sha256sum -- *.tgz *.json > SHA256SUMS
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: wayhearth-release
+          path: ${{ runner.temp }}/wayhearth/
+          if-no-files-found: error

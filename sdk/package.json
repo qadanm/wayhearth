@@ -1,0 +1,28 @@
+{
+  "name": "@qadanm/wayhearth",
+  "version": "0.1.1",
+  "type": "module",
+  "description": "Read-only viewer client for Wayhearth trips and stays",
+  "license": "MIT",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./index.mjs"
+    }
+  },
+  "files": [
+    "index.mjs",
+    "index.d.ts",
+    "README.md",
+    "LICENSE"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/qadanm/wayhearth.git",
+    "directory": "sdk"
+  },
+  "homepage": "https://qadanm.github.io/wayhearth/",
+  "publishConfig": {
+    "access": "public"
+  }
+}

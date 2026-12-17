@@ -1,0 +1,14 @@
+{
+  "name": "Wayhearth Trips",
+  "short_name": "Wayhearth Trips",
+  "lang": "en",
+  "dir": "ltr",
+  "display": "browser",
+  "background_color": "#f7f5ee",
+  "theme_color": "#173e30",
+  "icons": [
+    {"src": "./app-192.png?v=2", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "./app-512.png?v=2", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "./app-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

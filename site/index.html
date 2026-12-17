@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="One shareable plan for families and hosts. Self-host Trips, Stays, or both.">
+  <title>Wayhearth · Trips and guest guides</title>
+  <link rel="preload" href="./assets/newsreader-italic-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Wayhearth">
+  <meta property="og:image" content="https://qadanm.github.io/wayhearth/assets/social-card.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="./assets/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./assets/touch-icon.png" sizes="180x180">
+  <link rel="stylesheet" href="./site.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to main content</a>
+  <header class="site-head frame">
+    <a href="./" class="wordmark"><img lang="en" src="./assets/wayhearth-lockup.svg" width="105" height="24" alt="Wayhearth"></a>
+    <nav aria-label="Site"><a class="landing-nav-demo" href="./demo.html">Demo</a><a href="./docs.html">Docs</a></nav>
+  </header>
+  <main id="main">
+    <section class="hero">
+      <picture class="hero-scene">
+        <source media="(max-width: 45rem)" type="image/webp" srcset="./assets/threshold-phone-420.webp 420w, ./assets/threshold-phone-780.webp 780w" sizes="100vw">
+        <source type="image/webp" srcset="./assets/threshold-wide-960.webp 960w, ./assets/threshold-wide-1536.webp 1536w" sizes="100vw">
+        <img src="./assets/threshold-wide-960.webp" width="1536" height="1024" alt="" fetchpriority="high">
+      </picture>
+      <div class="hero-inset frame">
+        <div class="hero-copy">
+          <h1>Make every arrival <em>feel at home.</em></h1>
+          <p>Plan a trip or put together a guest guide. Share the details in one link.</p>
+          <div class="actions"><a class="primary" href="./demo.html">Try the demo <svg class="forward-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></a><a href="./docs.html#self-host">Self-host</a><a href="./docs.html#integrate">Integrate</a></div>
+        </div>
+      </div>
+    </section>
+    <section class="frame modules" aria-label="Modules">
+      <div><h2>Trips</h2><p>Share the itinerary with travelers. Give family or friends the dates that concern them. Keep optional plans in a separate calendar.</p><a class="section-link" href="./demo.html#traveler">Open the traveler view</a></div>
+      <div><h2>Stays</h2><p>Give guests the day’s plan, nearby ideas and the practical details they need. Reuse your guide for the next visit.</p><a class="section-link" href="./demo.html#guest">Open the guest view</a></div>
+    </section>
+    <section id="self-host" class="frame guide">
+      <div><h2>Run it yourself</h2><p>Install locally with Node 24 and SQLite. Set up an owner key, try it on your computer, then configure your own HTTPS origin when you’re ready to share.</p><p>The core needs no provider keys.</p><a class="section-link" href="./docs.html#self-host">Read the setup guide</a></div>
+      <div><p>From the repository root:</p><pre><code>npm ci
+npm run build:exports
+npm run wayhearth -- init-owner
+npm start</code></pre><p>Open <code>http://127.0.0.1:8787/owner</code>. The startup key is in your private data directory.</p></div>
+    </section>
+    <section id="integrate" class="frame guide">
+      <div><h2>Integrate a shared view</h2><p>Use the viewer SDK from GitHub Releases to open a scoped itinerary or build calendar links. Each link carries its recipient’s access.</p><a class="section-link" href="./docs.html#integrate">Read the SDK example</a></div>
+      <pre><code>import { createViewer } from '@qadanm/wayhearth'
+
+const viewer = createViewer(viewerUrl)
+const { items } = await viewer.snapshot()</code></pre>
+    </section>
+  </main>
+  <footer class="frame site-foot"><span>Wayhearth</span><a href="#integrate">Integrate</a><a href="#main">Back to top</a><a href="https://github.com/qadanm/wayhearth">Source on GitHub</a></footer>
+</body>
+</html>

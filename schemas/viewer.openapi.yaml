@@ -1,0 +1,92 @@
+openapi: 3.1.0
+info:
+  title: Wayhearth scoped viewer
+  version: 0.1.1
+  description: Read-only audience capabilities. Treat the entire path as a secret.
+paths:
+  /{capability}/api/snapshot:
+    get:
+      summary: Read a scoped itinerary snapshot
+      parameters:
+        - $ref: '#/components/parameters/Capability'
+        - $ref: '#/components/parameters/Locale'
+      responses:
+        "200":
+          description: Snapshot for the recipient permitted by the link
+          headers:
+            Cache-Control:
+              schema: { type: string, const: "private, no-store" }
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Snapshot'
+        "404":
+          description: Generic unavailable response
+  /{capability}/calendar.ics:
+    get:
+      summary: Read the main calendar subscription
+      parameters:
+        - $ref: '#/components/parameters/Capability'
+        - $ref: '#/components/parameters/Locale'
+      responses:
+        "200":
+          description: Calendar scoped to the link
+          content:
+            text/calendar:
+              schema: { type: string }
+        "404":
+          description: Generic unavailable response
+  /{capability}/calendar/optional.ics:
+    get:
+      summary: Read the separate optional calendar
+      parameters:
+        - $ref: '#/components/parameters/Capability'
+        - $ref: '#/components/parameters/Locale'
+      responses:
+        "200":
+          description: Optional items only
+          content:
+            text/calendar:
+              schema: { type: string }
+        "404":
+          description: Link is unavailable or no optional calendar exists
+components:
+  parameters:
+    Capability:
+      name: capability
+      in: path
+      required: true
+      schema: { type: string, pattern: "^[A-Za-z0-9_-]{32}$" }
+    Locale:
+      name: lang
+      in: query
+      description: An enabled locale for this installation
+      schema: { type: string }
+  schemas:
+    Snapshot:
+      type: object
+      required: [title, locale, timeZone, revision, today, items, optional]
+      properties:
+        title: { type: string }
+        locale: { type: string }
+        timeZone: { type: string }
+        revision: { type: string }
+        today: { type: string, format: date }
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/Item' }
+        optional:
+          type: array
+          items: { $ref: '#/components/schemas/Item' }
+    Item:
+      type: object
+      required: [id, title, date, start, end, allDay, kind, confidence]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        date: { type: string, format: date }
+        start: { type: string }
+        end: { type: [string, "null"] }
+        allDay: { type: boolean }
+        kind: { type: string }
+        confidence: { type: string }

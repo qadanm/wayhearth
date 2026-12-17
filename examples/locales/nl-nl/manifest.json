@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "packId": "nl-nl",
+  "locale": "nl-NL",
+  "nativeName": "Nederlands",
+  "displayName": "Dutch (Netherlands)",
+  "direction": "ltr",
+  "format": {
+    "calendar": "gregory",
+    "numberingSystem": "latn",
+    "hourCycle": "h23"
+  },
+  "messageFile": "messages.json",
+  "messageFormat": "named-placeholders-v1",
+  "coverage": "complete",
+  "reviewStatus": "unreviewed",
+  "license": "MIT"
+}

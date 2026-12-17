@@ -1,0 +1,24 @@
+# Changelog
+
+## 0.1.0-rc.2
+
+- Introduce the threshold identity across the public site, viewer and organizer headers, browser icons, link previews, and itinerary exports.
+- Use tap input for the mobile browser suites. Verify Trip tools, guest activity filters, language switches, and exported file downloads through touch.
+- Make bundled application files readable by the non-root Docker runtime when built from a private source export.
+- Make npm archives reproducible from both standard and owner-only source checkouts.
+
+## 0.1.0-rc.1
+
+- Run custom language packs throughout guest and organizer views, calendars and graphics. Spanish, German and Dutch serve as external examples.
+- Add public project-site documentation and a synthetic interactive demo with scoped calendar downloads.
+- Verify clean Node/SQLite and Docker operations with an independent packaged consumer and an installation-managed activity catalog.
+- Add searchable, selectable text in exported PDFs while preserving the shaped graphic layout.
+
+## 0.1.0-alpha.1 (local SDK candidate)
+
+- Added a scoped viewer SDK with alternate calendar and one-time download helpers.
+- Added installation-level module switches and reference locale selection.
+- Introduced a native Node and SQLite runtime with the same viewer routes and a separate owner console.
+- Added isolated synthetic demo setup, versioned configuration examples and SQLite backup and restore.
+
+The application has not been publicly released.

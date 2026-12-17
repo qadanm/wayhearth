@@ -1,0 +1,22 @@
+export const stayMessages = {
+  en: {
+    activity: 'Activity', date: 'Day', party: 'Who’s coming?', solo: 'Just me', together: 'Both of us', choose: 'Choose an activity',
+    saved: 'Saved on this device', unsaved: 'Removed from saved ideas', done: 'Marked as already done', skipped: 'Idea hidden', restored: 'Idea restored',
+    save: 'Save', unsave: 'Unsave', skip: 'Not my thing', undoSkip: 'Show again', seen: 'Already done', undoSeen: 'Show in ideas again',
+    draft: 'Outing draft', newDraft: 'New outing draft', editDraft: 'Edit outing draft', saveDraft: 'Save draft', cancel: 'Cancel', edit: 'Edit', remove: 'Remove',
+    draftSaved: 'Draft saved on this device', draftRemoved: 'Draft removed', conflict: 'You already have an outing draft for this day. Edit it or pick another day.',
+    invalidDay: 'Pick one of the available dates for this outing.', notSolo: 'Check with your host about a ride if you want to go alone.',
+    hostUnavailable: 'Your host is busy that day. Pick another date or an outing you can do alone.',
+    afterWork: 'Your host is free after work. Pick something you can do in the evening or try another day.',
+    checkHost: 'Check availability with your host.', isConfirmed: 'This outing is already on your confirmed plan.',
+    areaOrDateChanged: 'Edit this draft before sharing it.', alreadyConfirmed: 'This outing is already on your plan.',
+    share: 'Share proposal', copy: 'Copy proposal', copied: 'Proposal copied', copyFallback: 'Select the text below to copy it.',
+    calendarCopied: 'Subscription URL copied', calendarFallback: 'Select and copy the subscription URL below.',
+    confirmedDay: 'Your confirmed plan already has an outing on this date.', proposalLabel: 'Proposal text', proposal: 'Outing idea', unknownCost: 'Price still to check', onSite: 'min on site',
+    verify: 'Nothing booked. Check hours, transport and total cost before going.',
+    reset: 'Local choices and drafts cleared', resetConfirm: 'Clear drafts and choices saved on this device?',
+    loading: 'Opening the page…', offline: 'You’re offline. You can still edit drafts on this page.', failed: 'Couldn’t open this tab. Try again.',
+    memoryOnly: 'Saving is unavailable. Drafts and choices will be lost when you close this tab.',
+    count: (total) => `${total} ${total === 1 ? 'idea' : 'ideas'}`, partyCount: (total) => total === 1 ? '1 person' : '2 people',
+  },
+};

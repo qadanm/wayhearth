@@ -1,0 +1,14 @@
+# Wayhearth chat invitations
+
+The shared URL opens a public landing page with a localized caption and original text-free artwork. For scoped Trips the recipient’s capability lives in the fragment. The HTTP request for the preview has no fragment and fetches a generic page. The browser sets the private itinerary destination after loading the invitation and opens it on an explicit tap. The chat service and anyone forwarded the full URL can still possess the capability. Use the recipient scope, expiration and selective revocation to control its reach.
+
+Wayhearth sends one URL to the OS share sheet on the organizer’s tap. It lets the system present Messages, WhatsApp and other installed destinations. The copy action offers the same URL. Links use server-rendered Open Graph metadata, public aspect-correct artwork, a high-resolution icon, and short titles separate from the site name. The chat app controls crop, caching and rendering. A published schedule change updates the plan the link opens. The preview remains stable and contains no stop name, dates, guest names, external tracking or itinerary details. [Apple’s Messages preview guidance](https://developer.apple.com/documentation/technotes/tn3156-create-rich-previews-for-messages) · [Web Share API](https://developer.mozilla.org/en-US/docs/Web/API/Web_Share_API) · [Open Graph protocol](https://ogp.me/)
+
+The two 1200×630 JPEGs were generated using the built-in ImageGen tool, encoded in sRGB and stripped of metadata. The trip brief called for a dark evergreen stone passage overlooking a sunlit path and lake. The stay brief called for an open pine door onto a warm planted courtyard. Both requested centered subjects for square crops, relief-print and gouache texture, and fictional text-free scenes.
+
+- `public/ui/brand/trip-invite-v1.jpg`
+- `public/ui/brand/stay-invite-v1.jpg`
+
+Existing language packs continue to load. The template includes the optional `tripInteraction.*` namespace for translating the collaboration and invitation UI. Installations can add those strings at their own pace. A pack missing the additions uses visibly language-tagged English fallback in the new surfaces.
+
+Apply migration `0004_trip_collaboration.sql` to a synthetic database before running the viewer. Existing capability digests, audiences, trip records and calendar identifiers are preserved. The migration adds stop membership, browser-scoped replies and time proposals, then ties scoped links to an explicit stop. Publishing an itinerary revision updates the same link. Scoped pages check for changes while visible and pause automatic refresh while someone is editing a reply. Calendar subscriptions refresh on their own schedule. A removed stop or revoked grant fails closed. Read the [device checklist](../../QA.md) before reporting native chat preview or calendar behavior.

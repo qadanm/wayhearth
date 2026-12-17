@@ -1,0 +1,71 @@
+.owner-frame { max-inline-size: 64rem; padding-inline: clamp(1rem, 4vw, 2.5rem); margin-inline: auto; }
+.owner-header { background: var(--paper); border-block-end: 1px solid var(--line); }
+.owner-header .owner-frame { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem 1.2rem; min-block-size: 4.25rem; padding-block: .5rem; }
+.owner-header a { display: inline-flex; align-items: center; min-block-size: 2.75rem; color: var(--ink); font-weight: 750; text-decoration: none; }
+main.owner-frame { padding-block: 1.75rem 3rem; }
+.owner-frame h1 { margin-block-end: .65rem; }
+.owner-frame h2 { font-size: 1.3rem; }
+.owner-frame p { margin-block: .45rem; }
+.owner-frame section + section, .owner-frame details + section, .owner-frame h1 + section { margin-block-start: 1.4rem; }
+.owner-frame section + details { margin-block-start: .8rem; }
+.owner-frame form, .owner-frame fieldset { min-inline-size: 0; }
+.owner-frame section > form { display: grid; gap: .85rem; max-inline-size: 48rem; margin-block-start: .85rem; }
+.owner-frame fieldset { border: 0; padding: 0; margin: 0; }
+.owner-frame legend { font-weight: 700; padding: 0; margin-block-end: .15rem; }
+.owner-frame label { display: grid; color: var(--ink); gap: .22rem; }
+.owner-frame :is(input, textarea, select) {
+  min-inline-size: 0; max-inline-size: 100%; min-block-size: 2.75rem; padding: .55rem .75rem; font: inherit;
+  color: var(--ink); border: 1px solid var(--line); border-radius: .65rem; background: var(--paper);
+}
+.owner-frame textarea { inline-size: 100%; font-family: ui-monospace, monospace; }
+.owner-frame input:not([type="hidden"]) { inline-size: 100%; }
+.owner-frame .owner-checkbox { display: flex; align-items: center; gap: .6rem; min-block-size: 2.75rem; }
+.owner-frame .owner-checkbox input { padding: 0; min-block-size: 0; inline-size: 1.2rem; block-size: 1.2rem; }
+.owner-frame .control { justify-self: start; align-self: end; white-space: normal; }
+.owner-frame .owner-primary { color: var(--hero-ink); background: var(--hero); border-color: var(--hero); }
+.owner-heading, .owner-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .45rem .75rem; }
+.owner-heading { justify-content: space-between; }
+.owner-actions form { display: flex; align-items: end; flex-wrap: wrap; gap: .35rem; }
+.owner-actions form select { max-inline-size: min(18rem, 78vw); }
+.owner-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr)); gap: .6rem; }
+.owner-list { list-style: none; padding: 0; margin: .5rem 0 0; }
+.owner-list > li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem 1rem; padding-block: .7rem; border-block-start: 1px solid var(--line); }
+.owner-list strong, .owner-list bdi, .owner-subtitle { overflow-wrap: anywhere; }
+.owner-list > li > div > :is(strong, bdi, .owner-subtitle) { display: block; }
+.owner-list .owner-subtitle { color: var(--muted); font-size: .93rem; }
+.owner-list .owner-subtitle bdi { display: inline; }
+.owner-feedback { padding: .75rem 1rem; background: var(--wash); color: var(--ink); border-radius: .7rem; }
+.owner-feedback[role="alert"] { color: var(--ink); border: 1px solid var(--line); }
+.owner-sign-in { max-inline-size: 27rem; margin-block: 1.5rem; }
+.owner-back { display: inline-flex; min-block-size: 2.75rem; align-items: center; }
+.owner-preview-title { font-size: 1.15rem; font-weight: 700; }
+.owner-frame summary { cursor: pointer; }
+.owner-frame pre { overflow: auto; max-inline-size: 100%; padding: .85rem; background: var(--paper); border-radius: .65rem; }
+
+.owner-header { padding-block-start: env(safe-area-inset-top, 0px); }
+.owner-header .owner-frame { min-block-size: 3.9rem; }
+.owner-header-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem .65rem; }
+.owner-header a.owner-brand { gap: .55rem; }
+.owner-languages { flex-wrap: wrap; }
+.owner-languages a { padding-inline: .58rem; }
+main.owner-frame { padding-block-end: max(3rem, env(safe-area-inset-bottom)); }
+.owner-frame h1 { font-size: clamp(2.05rem, 5.5vw, 3.25rem); text-wrap: balance; }
+.owner-sign-in { max-inline-size: 37rem; margin-block: .8rem 0; }
+.owner-sign-in-intro { padding-block: .8rem 1.16rem; }
+.owner-sign-in-intro p, .owner-masthead p { max-inline-size: 31ch; }
+.owner-masthead { padding-block: .6rem 1rem; }
+.owner-masthead .owner-actions { margin-block-start: .8rem; }
+.owner-masthead + section { margin-block-start: 1.2rem; }
+.owner-frame .owner-library + section, .owner-advanced { margin-block-start: 1.6rem; }
+.owner-frame .owner-advanced { border-block-start: 1px solid var(--line); }
+.owner-frame .owner-advanced summary { min-block-size: 2.75rem; align-content: center; font-weight: 700; }
+.owner-advanced .owner-actions { margin-block-end: .55rem; }
+.owner-frame :is(input, textarea) { caret-color: var(--green); }
+.owner-frame textarea:not([name="content"]) { font-family: inherit; }
+.owner-frame .owner-share { background: var(--wash); border-radius: var(--radius); padding: 1rem; }
+.owner-frame .owner-share > form { max-inline-size: 30rem; }
+@media (max-width: 29rem) {
+  .owner-masthead .owner-actions > a { flex-grow: 1; justify-content: center; }
+  .owner-sign-in form .owner-primary, .owner-share .owner-primary { justify-self: stretch; }
+  .owner-masthead .brand-heading-art, .owner-sign-in-intro .brand-heading-art { opacity: .56; }
+}

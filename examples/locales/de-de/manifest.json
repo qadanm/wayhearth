@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "packId": "de-de",
+  "locale": "de-DE",
+  "nativeName": "Deutsch",
+  "displayName": "German (Germany)",
+  "direction": "ltr",
+  "format": {
+    "numberingSystem": "latn",
+    "calendar": "gregory",
+    "hourCycle": "h23"
+  },
+  "messageFile": "messages.json",
+  "messageFormat": "named-placeholders-v1",
+  "coverage": "complete",
+  "reviewStatus": "unreviewed",
+  "license": "MIT"
+}

@@ -1,0 +1,15 @@
+# Wayhearth
+
+> Self-hosted trip itineraries and guest guides with audience-specific links, calendar subscriptions, and an authenticated organizer.
+
+## Start here
+
+- [Setup guide](https://qadanm.github.io/wayhearth/docs.html): Node and SQLite quick start plus SDK example.
+- [Synthetic demo](https://qadanm.github.io/wayhearth/demo.html): fictional traveler, friend and guest views.
+- [Agent guide](https://github.com/qadanm/wayhearth/blob/main/AGENTS.md): source map, local build and tests.
+- [Agent API](https://github.com/qadanm/wayhearth/blob/main/docs/AGENT-API.md): scoped reads and reviewed writes.
+- [Viewer OpenAPI](https://raw.githubusercontent.com/qadanm/wayhearth/main/schemas/viewer.openapi.yaml): machine-readable viewer routes and types.
+- [Installation schema](https://raw.githubusercontent.com/qadanm/wayhearth/main/schemas/installation.schema.json): modules, branding, locales and privacy defaults.
+- [Downloads](https://github.com/qadanm/wayhearth/releases): npm tarballs, checksums and software bill of materials.
+
+Use fictional records for automation tests. Treat recipient and calendar URLs as credentials. Organizer mutations require the operator's authorization.

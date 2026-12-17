@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "packId": "es-419",
+  "locale": "es-419",
+  "nativeName": "Español (Latinoamérica)",
+  "displayName": "Spanish (Latin America)",
+  "direction": "ltr",
+  "format": {
+    "calendar": "gregory",
+    "numberingSystem": "latn",
+    "hourCycle": "h23"
+  },
+  "messageFile": "messages.json",
+  "messageFormat": "named-placeholders-v1",
+  "coverage": "complete",
+  "reviewStatus": "unreviewed",
+  "license": "MIT"
+}

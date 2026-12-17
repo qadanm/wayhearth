@@ -1,0 +1,350 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "maxLength": 2048
+    },
+    "schemaVersion": {
+      "type": "number",
+      "const": 1
+    },
+    "brand": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "theme": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+        },
+        "appearance": {
+          "type": "string",
+          "enum": [
+            "system",
+            "light",
+            "dark"
+          ]
+        },
+        "showCredit": {
+          "type": "boolean"
+        },
+        "artwork": {
+          "type": "boolean"
+        },
+        "logoAssetId": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+        },
+        "logoPng": {
+          "type": "string",
+          "minLength": 44,
+          "maxLength": 40000,
+          "pattern": "^[A-Za-z0-9+/]+={0,2}$"
+        },
+        "lightAccent": {
+          "type": "string",
+          "pattern": "^#[0-9a-f]{6}$"
+        },
+        "darkAccent": {
+          "type": "string",
+          "pattern": "^#[0-9a-f]{6}$"
+        },
+        "labels": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[a-zA-Z][a-zA-Z0-9.-]{0,63}$"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          }
+        }
+      },
+      "required": [
+        "name",
+        "theme"
+      ],
+      "additionalProperties": false
+    },
+    "modules": {
+      "type": "object",
+      "properties": {
+        "trips": {
+          "type": "boolean"
+        },
+        "stays": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "trips",
+        "stays"
+      ],
+      "additionalProperties": false
+    },
+    "localization": {
+      "type": "object",
+      "properties": {
+        "defaultLocale": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$"
+        },
+        "enabledLocales": {
+          "minItems": 1,
+          "maxItems": 16,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 64,
+            "pattern": "^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$"
+          }
+        },
+        "initialLocalePolicy": {
+          "type": "string",
+          "enum": [
+            "configured-default",
+            "browser-preference"
+          ]
+        },
+        "authoredContentPolicy": {
+          "type": "string",
+          "enum": [
+            "strict",
+            "explicit-fallback"
+          ]
+        },
+        "packs": {
+          "maxItems": 16,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "locale": {
+                "type": "string",
+                "minLength": 2,
+                "maxLength": 64,
+                "pattern": "^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$"
+              },
+              "packId": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+              }
+            },
+            "required": [
+              "locale",
+              "packId"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "preferenceScope": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+        }
+      },
+      "required": [
+        "defaultLocale",
+        "enabledLocales",
+        "initialLocalePolicy",
+        "authoredContentPolicy"
+      ],
+      "additionalProperties": false
+    },
+    "defaults": {
+      "type": "object",
+      "properties": {
+        "timeZone": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        },
+        "units": {
+          "type": "string",
+          "enum": [
+            "metric",
+            "imperial"
+          ]
+        },
+        "linkTtlDays": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3650
+        }
+      },
+      "required": [
+        "timeZone",
+        "currency",
+        "units",
+        "linkTtlDays"
+      ],
+      "additionalProperties": false
+    },
+    "privacy": {
+      "type": "object",
+      "properties": {
+        "viewerAccess": {
+          "type": "string",
+          "const": "read-only-capability"
+        },
+        "viewerIndexing": {
+          "type": "boolean",
+          "const": false
+        },
+        "telemetry": {
+          "type": "boolean",
+          "const": false
+        },
+        "allowExternalEmbeds": {
+          "type": "boolean"
+        },
+        "privateContentOffline": {
+          "type": "boolean",
+          "const": false
+        },
+        "allowedEmbedOrigins": {
+          "maxItems": 16,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 253,
+            "format": "uri"
+          }
+        }
+      },
+      "required": [
+        "viewerAccess",
+        "viewerIndexing",
+        "telemetry",
+        "allowExternalEmbeds",
+        "privateContentOffline"
+      ],
+      "additionalProperties": false
+    },
+    "providers": {
+      "type": "object",
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": [
+            "manual",
+            "fixture",
+            "configured"
+          ]
+        },
+        "enabled": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "aeroapi",
+              "routes",
+              "nws"
+            ]
+          }
+        }
+      },
+      "required": [
+        "mode",
+        "enabled"
+      ],
+      "additionalProperties": false
+    },
+    "catalogs": {
+      "maxItems": 8,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+      }
+    },
+    "calendarUidNamespace": {
+      "type": "string",
+      "maxLength": 253,
+      "pattern": "^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$"
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "brand",
+    "modules",
+    "localization",
+    "defaults",
+    "privacy",
+    "providers"
+  ],
+  "additionalProperties": false,
+  "title": "Wayhearth installation v1",
+  "description": "Installation settings only. Runtime validation also checks locale coverage, module and provider compatibility, and deployment privacy. Keep credentials and trip data outside this file.",
+  "allOf": [
+    {
+      "not": {
+        "properties": {
+          "modules": {
+            "properties": {
+              "trips": {
+                "const": false
+              },
+              "stays": {
+                "const": false
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "providers": {
+            "properties": {
+              "mode": {
+                "enum": [
+                  "manual",
+                  "fixture"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "providers": {
+            "properties": {
+              "enabled": {
+                "maxItems": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "properties": {
+        "privacy": {
+          "properties": {
+            "allowExternalEmbeds": {
+              "const": false
+            },
+            "allowedEmbedOrigins": {
+              "maxItems": 0
+            }
+          }
+        }
+      }
+    }
+  ]
+}

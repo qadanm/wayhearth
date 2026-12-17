@@ -1,0 +1,15 @@
+{
+  "name": "wayhearth-viewer",
+  "main": "../../src/index.ts",
+  "compatibility_date": "2026-12-14",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "observability": { "enabled": false },
+  "assets": { "directory": "../../public", "binding": "ASSETS", "run_worker_first": true },
+  "d1_databases": [{
+    "binding": "DB",
+    "database_name": "wayhearth-viewer",
+    "database_id": "00000000-0000-0000-0000-000000000000",
+    "migrations_dir": "../../migrations"
+  }]
+}

@@ -1,0 +1,182 @@
+import assert from 'node:assert/strict';
+import { randomBytes } from 'node:crypto';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import ICAL from 'ical.js';
+import { openDatabase } from '../server/database.ts';
+import { createOwner } from '../server/owner.ts';
+import { createApplication } from '../server/server.ts';
+import { starter } from '../server/owner-records.ts';
+import { importPlan } from '../scripts/plan-ops.ts';
+import type { Seed, SeedEvent, TripSnapshot } from '../src/model.ts';
+import { localClockInstant } from '../src/trip-collaboration.ts';
+
+const origin = 'https://example.test';
+const now = new Date('2028-05-20T15:00:00Z');
+const modules = { trips: true, stays: false };
+const locales = { defaultLocale: 'en', enabledLocales: ['en'] };
+const jsonHeaders = { 'Content-Type': 'application/json', Origin: origin };
+const display = (en: string) => ({ en });
+
+function event(id: string, start: string, end: string, visibility: SeedEvent['visibility']): SeedEvent {
+  return { id, kind: 'trip', title: display(id === 'meet' ? 'Dinner by the pier' : id),
+    start: '2028-05-20T' + start + ':00Z', end: '2028-05-20T' + end + ':00Z', visibility, confidence: 'planned', calendarSemantics: 'opaque' };
+}
+
+function cookie(response: Response) {
+  const value = response.headers.get('Set-Cookie')?.split(';')[0];
+  assert.ok(value);
+  return value;
+}
+
+function readReply(markup: string) {
+  const proof = markup.match(/data-reply-proof="([a-f0-9]{64})"/)?.[1];
+  const revision = markup.match(/data-version="([a-f0-9]{64})"/)?.[1];
+  assert.ok(proof && revision);
+  return { proof, revision };
+}
+
+test('local wall clock validation rejects DST gaps and ambiguous times', () => {
+  assert.equal(localClockInstant('2028-03-12T02:30','America/Los_Angeles'), null);
+  assert.equal(localClockInstant('2028-11-05T01:30','America/Los_Angeles'), null);
+  assert.equal(localClockInstant('2028-05-20T18:00','America/Los_Angeles'), '2028-05-21T01:00:00.000Z');
+});
+
+test('stop invitations project each audience, collect independent replies, and publish an approved change on the same link', async () => {
+  const folder = await mkdtemp(join(tmpdir(), 'wayhearth-stop-test-'));
+  const database = openDatabase(join(folder, 'instance.sqlite'));
+  try {
+    database.migrate();
+    const seed = starter('trip', { start:'2028-05-21', end:'2028-05-22', zone:'Etc/UTC',
+      titleEn:'Private weekend title' }, now, modules, locales).data as Seed;
+    seed.trip.hostVisitStart = '2028-05-20';
+    seed.airports = {
+      SJC: { city:'San José', cityLabel:display('San José'), timeZone:'Etc/UTC' },
+      PDX: { city:'Portland', timeZone:'Etc/UTC' },
+    };
+    seed.flights.push({
+      id:'sample-leg', flightNumber:'AS707', airline:'Alaska Airlines', origin:'SJC', destination:'PDX',
+      scheduledDeparture:'2028-05-20T22:00:00Z', scheduledArrival:'2028-05-20T23:30:00Z',
+      departureLocalDate:'2028-05-20', departureTimeZone:'Etc/UTC', arrivalTimeZone:'Etc/UTC',
+      scheduledDurationMinutes:90, visibility:['self'],
+    });
+    seed.events.push(event('meet','18:00','19:00',['friends','sister']),event('family-plan','16:00','17:00',['sister']),
+      event('other-location','20:00','21:00',['friends','self']));
+    await importPlan(database.sql, seed, now);
+    const bootstrap = randomBytes(32).toString('base64url');
+    const owner = createOwner({ ...database, modules, origin, now: () => now, bootstrapToken: bootstrap });
+    const viewer = createApplication({ database, owner, now });
+    const signed = await viewer(new Request(origin + '/owner/v1', { method:'POST',headers:jsonHeaders,body:JSON.stringify({action:'sign-in',key:bootstrap}) }));
+    const hostCookie = cookie(signed);
+    const { csrf } = await signed.json() as { csrf: string };
+    const aid = seed.trip.id;
+    const host = (action: string, data: Record<string,string> = {}) => viewer(new Request(origin+'/owner/v1', {
+      method:'POST',headers:{...jsonHeaders,Cookie:hostCookie},body:JSON.stringify({action,csrf,kind:'trip',id:aid,...data}),
+    }));
+    const workbench = async () => (await viewer(new Request(origin+'/owner/trip?kind=trip&id='+aid,{headers:{Cookie:hostCookie}}))).text();
+    const version = (await (await host('validate',{content:JSON.stringify(seed)})).json() as {version:string}).version;
+    const stopResponse = await host('save-stop',{version,stopTitleEn:'Alder Bay',items:JSON.stringify(['meet','family-plan'])});
+    assert.equal(stopResponse.status,201);
+    const {stop} = await stopResponse.json() as {stop:string};
+    assert.equal((await host('preview',{role:'mom',stop})).status,404);
+    assert.equal((await host('issue',{role:'mom',stop,expires:'2028-05-30'})).status,404);
+    const organizerHtml = await workbench();
+    assert.match(organizerHtml,/AS707/);
+    assert.match(organizerHtml,/datetime="2028-05-20T23:30:00Z"/);
+    assert.doesNotMatch(organizerHtml,/<option value="mom"/);
+    const inFlight = {version,item:'meet',mode:'move',start:'2028-05-20T22:15'};
+    const blocked = await (await host('plan-review',inFlight)).json() as { conflict:string; firstOpen:string; proof:string };
+    assert.equal(blocked.conflict,'sample-leg');
+    assert.match(blocked.firstOpen,/T23:30/);
+    assert.equal((await host('plan-publish',{...inFlight,proof:blocked.proof})).status,409);
+
+    async function invite(role: string) {
+      const previewResponse = await host('preview',{role,stop});
+      assert.equal(previewResponse.status,200);
+      const preview = await previewResponse.json() as { preview:string; schedule:{title:string}[] };
+      const issued = await host('issue',{role,stop,preview:preview.preview,expires:'2028-05-30'});
+      assert.equal(issued.status,201);
+      return { preview, ...await issued.json() as {link:string;invitation:string} };
+    }
+
+    const family = await invite('sister');
+    const friends = await invite('friends');
+    assert.deepEqual(friends.preview.schedule.map(({title})=>title),['Dinner by the pier']);
+    assert.deepEqual(family.preview.schedule.map(({title})=>title),['family-plan','Dinner by the pier']);
+    const inviteUrl = new URL(friends.invitation);
+    const token = new URL(friends.link).pathname.slice(1);
+    assert.equal(inviteUrl.hash,'#'+token);
+    assert.equal(inviteUrl.pathname,'/invite/trip');
+    const unfurl = await viewer(new Request(inviteUrl,{headers:{'User-Agent':'Messages Preview'}}));
+    const previewBody = await unfurl.text();
+    assert.match(previewBody,/og:title" content="Trip invitation/);
+    assert.match(previewBody,/https:\/\/example.test\/ui\/brand\/trip-invite-v1\.jpg/);
+    assert.match(previewBody,/name="twitter:card" content="summary_large_image"/);
+    assert.doesNotMatch(previewBody,/Alder Bay|Dinner by the pier|Private weekend title|family-plan/);
+    assert.ok(!previewBody.includes(token));
+    assert.equal(unfurl.headers.get('Referrer-Policy'),'no-referrer');
+    const crawlerImage = await viewer(new Request(origin+'/ui/brand/trip-invite-v1.jpg'));
+    assert.equal(crawlerImage.headers.get('Content-Type'),'image/jpeg');
+
+    const fromA = await viewer(new Request(friends.link));
+    const aCookie = cookie(fromA);
+    const controls = readReply(await fromA.text());
+    const fromB = await viewer(new Request(friends.link));
+    const bCookie = cookie(fromB);
+    const bControls = readReply(await fromB.text());
+    assert.notEqual(aCookie,bCookie);
+    assert.notEqual(controls.proof,bControls.proof);
+    const initialResponse = await viewer(new Request(friends.link+'/api/snapshot'));
+    const initial = await initialResponse.json() as TripSnapshot;
+    assert.equal(initial.title,'Alder Bay');
+    assert.equal(initial.items.length,1);
+    assert.equal(initial.nights,0);
+    assert.equal(initial.greeting,'');
+    const item=initial.items[0].id;
+
+    const post = (link: string, participant: string, data: Record<string, unknown>, site=origin) =>
+      viewer(new Request(link+'/api/reply',{method:'POST',headers:{...jsonHeaders,Origin:site,Cookie:participant},body:JSON.stringify(data)}));
+    assert.equal((await post(friends.link,aCookie,{...controls,item,action:'respond',choice:'going',name:'Maya'},'https://other.test')).status,403);
+    assert.equal((await post(friends.link,bCookie,{...controls,item,action:'respond',choice:'going'})).status,403);
+    assert.equal((await post(friends.link,aCookie,{...controls,item,action:'respond',choice:'going',name:'Maya'})).status,200);
+    assert.equal((await post(friends.link,bCookie,{...bControls,item,action:'respond',choice:'maybe',name:'Rami'})).status,200);
+    assert.equal((await post(friends.link,aCookie,{...controls,item,action:'suggest',start:'2028-05-20T20:30'})).status,200);
+    const html = await workbench();
+    assert.match(html,/Maya/);
+    assert.match(html,/Rami/);
+    assert.match(html,/Review time change/);
+    const uid = async (link:string) => new ICAL.Component(ICAL.parse(await (await viewer(new Request(link+'/calendar.ics'))).text()))
+      .getFirstSubcomponent('vevent')!.getFirstPropertyValue('uid');
+    const originalUid=await uid(friends.link);
+    const proposal = await database.db.prepare('SELECT id FROM trip_time_proposals').first<string>('id');
+    assert.ok(proposal);
+    const clashData = {version,item:'meet',mode:'move',start:'2028-05-20T20:30',proposal};
+    const clash = await (await host('plan-review',clashData)).json() as {conflict:string;firstOpen:string;proof:string};
+    assert.equal(clash.conflict,'other-location');
+    assert.match(clash.firstOpen,/T21:00/);
+    assert.equal((await host('plan-publish',{...clashData,proof:clash.proof})).status,409);
+    const edit = {...clashData,start:'2028-05-20T21:00'};
+    const review = await host('plan-review',edit);
+    assert.equal(review.status,200);
+    const {proof:approval} = await review.json() as {proof:string};
+    assert.equal((await host('plan-publish',{...edit,proof:approval})).status,200);
+    assert.equal((await host('plan-publish',{...edit,proof:approval})).status,409);
+
+    const updated = await (await viewer(new Request(friends.link+'/api/snapshot'))).json() as TripSnapshot;
+    assert.equal(updated.items[0].id,item);
+    assert.match(updated.items[0].start,/T21:00/);
+    assert.equal(await uid(friends.link),originalUid);
+    assert.equal((await post(friends.link,aCookie,{...controls,item,action:'respond',choice:'going'})).status,409);
+    assert.match(await (await viewer(new Request(friends.link,{headers:{Cookie:aCookie}}))).text(),/The timing changed. Please reply again./);
+    assert.equal(await database.db.prepare('SELECT COUNT(*) AS n FROM trip_time_proposals WHERE closed_at IS NULL').first('n'),0);
+    assert.equal((await host('revoke',{reference:await database.db.prepare("SELECT substr(digest,1,16) AS reference FROM audience_links WHERE role='friends'").first<string>('reference') ?? ''})).status,200);
+    assert.equal((await viewer(new Request(friends.link))).status,404);
+    assert.equal((await viewer(new Request(family.link))).status,200);
+    assert.equal((await viewer(new Request(friends.link+'/calendar.ics'))).status,404);
+  } finally {
+    database.close();
+    await rm(folder,{force:true,recursive:true});
+  }
+});
