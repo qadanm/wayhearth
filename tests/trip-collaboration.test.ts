@@ -135,13 +135,16 @@ test('stop invitations project each audience, collect independent replies, and p
     const unfurl = await viewer(new Request(inviteUrl,{headers:{'User-Agent':'Messages Preview'}}));
     const previewBody = await unfurl.text();
     assert.match(previewBody,/og:title" content="Trip invitation/);
-    assert.match(previewBody,/https:\/\/example.test\/ui\/brand\/trip-invite-v1\.jpg/);
+    assert.match(previewBody,/https:\/\/example.test\/ui\/brand\/trip-invite-v2\.jpg/);
+    assert.match(previewBody,/invitation-trip-480\.webp/);
     assert.match(previewBody,/name="twitter:card" content="summary_large_image"/);
     assert.doesNotMatch(previewBody,/Alder Bay|Dinner by the pier|Private weekend title|family-plan/);
     assert.ok(!previewBody.includes(token));
     assert.equal(unfurl.headers.get('Referrer-Policy'),'no-referrer');
-    const crawlerImage = await viewer(new Request(origin+'/ui/brand/trip-invite-v1.jpg'));
+    const crawlerImage = await viewer(new Request(origin+'/ui/brand/trip-invite-v2.jpg'));
     assert.equal(crawlerImage.headers.get('Content-Type'),'image/jpeg');
+    assert.match(crawlerImage.headers.get('Cache-Control') ?? '', /immutable/);
+    assert.equal((await viewer(new Request(origin+'/ui/brand/trip-invite-v1.jpg'))).status, 200);
 
     const fromA = await viewer(new Request(friends.link));
     const aCookie = cookie(fromA);

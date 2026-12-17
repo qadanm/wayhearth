@@ -68,4 +68,4 @@ Open a time proposal from the trip’s inbox, or choose **Change time** on a tim
 
 The trip plan includes imported flights with both airport-local times. A required flight blocks an overlapping timed plan in the review. To change an imported flight, use the trip's JSON editor.
 
-The organizer API supports `save-stop`, scoped `preview` and `issue` with a `stop` ID, `plan-review` and `plan-publish` for timed edits, and `dismiss-proposal`. For every trip link, the issue response returns the direct viewer URL in `link` and the group-chat URL in `invitation`. A preview proof binds the current scope and audience. The viewer response controls require the capability, its browser cookie and a same-origin request proof.
+The organizer API supports `save-stop`, scoped `preview` and `issue` with a `stop` ID, `plan-review` and `plan-publish` for timed edits, and `dismiss-proposal`. For trip and stay links, the issue response returns the direct viewer URL in `link` and the group-chat URL in `invitation`. A preview proof binds the current scope and audience. The viewer response controls require the capability, its browser cookie and a same-origin request proof.

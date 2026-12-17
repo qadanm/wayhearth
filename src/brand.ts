@@ -55,12 +55,13 @@ export function brandIcon(name: IconName, extra = '') {
 const brandSource = '/ui/brand';
 const customLogoPath = '/ui/installation-logo.png';
 
-export function brandIdentity(title: string, displayTitle: string, installation?: InstallationConfig) {
+export function brandIdentity(title: string, displayTitle: string, installation?: InstallationConfig, surface: 'adaptive' | 'pine' = 'adaptive') {
   if (installation?.brand.logoPng) {
     return `<img class="brand-custom" src="${customLogoPath}" width="32" height="32" alt=""><span class="brand-name">${displayTitle}</span>`;
   }
   if (title === 'Wayhearth') {
-    return `<img class="brand-lockup" lang="en" src="${brandSource}/wayhearth-lockup.svg" width="105" height="24" alt="Wayhearth">`;
+    const logo = surface === 'pine' ? 'wayhearth-lockup-on-pine.svg' : 'wayhearth-lockup.svg';
+    return `<img class="brand-lockup" lang="en" src="${brandSource}/${logo}" width="105" height="24" alt="Wayhearth">`;
   }
   return `<svg class="brand-symbol" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${thresholdSvg('currentColor', 'var(--brand-leaf)')}</svg><span class="brand-name">${displayTitle}</span>`;
 }
@@ -72,9 +73,22 @@ export function brandIcons(installation?: InstallationConfig) {
 
 export const invitePath = (product: 'trips' | 'guest') => product === 'guest' ? '/invite/stay' : '/invite/trip';
 
+export function invitationHref(product: 'trips' | 'guest', path: string, locale: Locale) {
+  return `${invitePath(product)}?lang=${encodeURIComponent(locale)}#${path.slice(1)}`;
+}
+
 export function inviteImage(product: 'trips' | 'guest', installation?: InstallationConfig) {
   if (installation?.brand.artwork === false) return installation.brand.logoPng ? customLogoPath : brandSource + '/touch-icon.png';
-  return brandSource + (product === 'guest' ? '/stay-invite-v1.jpg' : '/trip-invite-v1.jpg');
+  return brandSource + (product === 'guest' ? '/stay-invite-v2.jpg' : '/trip-invite-v2.jpg');
+}
+
+export function shareScene(product: 'trips' | 'guest', className: string, installation?: InstallationConfig, opening = false) {
+  if (installation?.brand.artwork === false) return '';
+  const base = `${brandSource}/art-v1/invitation-${product === 'guest' ? 'stay' : 'trip'}`;
+  return `<picture class="${className}" aria-hidden="true">
+    <source type="image/webp" srcset="${base}-480.webp 480w, ${base}-960.webp 960w" sizes="${opening ? '(min-width: 52rem) 52rem, 100vw' : '(min-width: 48rem) 45rem, 75vw'}">
+    <img src="${inviteImage(product, installation)}" width="1200" height="630" alt="" ${opening ? 'fetchpriority="high"' : 'decoding="async"'}>
+  </picture>`;
 }
 
 export function inviteHead(locale: Locale, origin?: string, product: 'trips' | 'guest' = 'trips', installation?: InstallationConfig) {

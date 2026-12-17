@@ -319,28 +319,24 @@ export function previewPage(view: OwnerView, csrf: string, preview: RecipientPre
     <details><summary>${copy.data}</summary><pre dir="ltr">${escape(JSON.stringify(preview.data, null, 2))}</pre></details>`, csrf);
 }
 
-export function issuedPage(view: OwnerView, csrf: string, link: string, invitation?: string) {
+export function issuedPage(view: OwnerView, csrf: string, invitation: string, product: 'trips' | 'guest') {
   const { copy } = view;
-  if (invitation) {
-    const share = interactionCopy(view.locale);
-    const locale = interactionLocale(view.locale);
-    return shell(view, `<section class="issued-invitation" lang="${locale}">
-      <h1>${escape(copy.done)}</h1><p>${escape(copy.linkNote)}</p>
-      <figure class="chat-preview"><img src="${inviteImage('trips',view.installation)}" alt="" width="1200" height="630">
-      <figcaption><strong>${escape(share.inviteTitle)}</strong><p>${escape(share.inviteSummary)}</p><bdi>${escape(new URL(invitation).host)}</bdi></figcaption></figure>
-      <div class="owner-actions issued-actions">
+  const share = interactionCopy(view.locale);
+  const locale = interactionLocale(view.locale);
+  const stay = product === 'guest';
+  return shell(view, `<section class="issued-invitation">
+      <h1>${escape(copy.done)}</h1><p>${escape(copy.linkNote)}</p>${stay ? `<p>${escape(copy.forwarding)}</p>` : ''}
+      <figure class="chat-preview" lang="${locale}"><img src="${inviteImage(product,view.installation)}" alt="" width="1200" height="630">
+      <figcaption><strong>${escape(stay ? share.stayInviteTitle : share.inviteTitle)}</strong><p>${escape(stay ? share.stayInviteSummary : share.inviteSummary)}</p><bdi>${escape(new URL(invitation).host)}</bdi></figcaption></figure>
+      <div class="owner-actions issued-actions" lang="${locale}">
       <button class="control owner-primary" type="button" data-native-invitation hidden>${brandIcon('share')}${escape(share.shareInvitation)}</button>
       <button class="control" type="button" data-copy-invitation hidden>${escape(share.copyInvitation)}</button>
-      <a class="owner-back" rel="noreferrer" href="${escape(invitation)}">${escape(share.openTrip)}</a></div>
-      <details class="invitation-address"><summary>${escape(share.showInvitation)}</summary>
+      <a class="owner-back" rel="noreferrer" href="${escape(invitation)}">${escape(stay ? share.openStay : share.openTrip)}</a></div>
+      <details class="invitation-address" lang="${locale}"><summary>${escape(share.showInvitation)}</summary>
         <label>${escape(share.invitationAddress)}<input id="invitation-url" type="url" dir="ltr" readonly value="${escape(invitation)}"></label>
       </details>
       <p role="status" data-share-feedback data-copied="${escape(share.linkCopied)}" data-manual="${escape(share.copyManually)}"></p>
       <script src="/ui/share-invitation.js" type="module"></script></section>`, csrf);
-  }
-  return shell(view, `<section><h1>${copy.done}</h1><p>${copy.linkNote}</p><p>${copy.forwarding}</p>
-    <label>${copy.copy}<input type="url" dir="ltr" readonly value="${escape(link)}"></label>
-    <div class="owner-actions"><a class="control owner-primary" rel="noreferrer" href="${escape(link)}">${copy.sent}</a><a class="control" href="/owner">${copy.back}</a></div></section>`, csrf);
 }
 
 export function revokePage(view: OwnerView, csrf: string, link: Links[number]) {

@@ -26,10 +26,10 @@ function lockup(ink: string, leaf: string) {
   return thresholdSvg(ink, leaf) + `<g fill="${ink}" transform="translate(26 4.72) scale(.0162)">${lettering}</g>`;
 }
 
-const adaptiveStyle = `<style>
-  svg { color: ${evergreen}; --leaf: ${brass}; }
-  @media (prefers-color-scheme: dark) { svg { color: ${lightInk}; --leaf: ${aperture}; } }
-  @media (forced-colors: active) { svg { color: CanvasText; --leaf: CanvasText; } }
+const darkPalette = `  @media (prefers-color-scheme: dark) { svg { color: ${lightInk}; --leaf: ${aperture}; } }\n`;
+const lockupStyle = (onPine = false) => `<style>
+  svg { color: ${onPine ? lightInk : evergreen}; --leaf: ${onPine ? aperture : brass}; }
+${onPine ? '' : darkPalette}  @media (forced-colors: active) { svg { color: CanvasText; --leaf: CanvasText; } }
 </style>`;
 
 const variants = [
@@ -43,8 +43,8 @@ for (const { name, ink, leaf } of variants) {
   save(kit, `lockup-${name}.svg`, vector(105, 24, lockup(ink, leaf)));
 }
 
-const appLockup = vector(105, 24, adaptiveStyle + lockup('currentColor', 'var(--leaf)'));
-const favicon = vector(24, 24, adaptiveStyle + thresholdSvg('currentColor', 'currentColor', true));
+const appLockup = vector(105, 24, lockupStyle() + lockup('currentColor', 'var(--leaf)'));
+const favicon = vector(24, 24, lockupStyle() + thresholdSvg('currentColor', 'currentColor', true));
 const notice = readFileSync(new URL('OFL-BricolageGrotesque.txt', kit));
 const faviconTile = vector(32, 32, `<rect width="32" height="32" rx="6" fill="${evergreen}"/><g transform="translate(4 4)">${thresholdSvg(lightInk, lightInk, true)}</g>`);
 const legacyFavicon = png(faviconTile, 32);
@@ -55,6 +55,7 @@ for (const directory of [app, pages]) {
   save(directory, 'favicon.svg', favicon);
   save(directory, 'favicon-32.png', legacyFavicon);
 }
+save(app, 'wayhearth-lockup-on-pine.svg', vector(105, 24, lockupStyle(true) + lockup('currentColor', 'var(--leaf)')));
 
 function iconTile(side: number, inset: number) {
   return vector(side, side, `<rect width="${side}" height="${side}" fill="${evergreen}"/><g transform="translate(${inset} ${inset}) scale(${(side - inset * 2) / 24})">${thresholdSvg(lightInk, aperture)}</g>`, true);

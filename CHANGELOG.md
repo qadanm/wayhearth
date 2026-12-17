@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Open trip and stay chat invitations with integrated artwork, a single opening action, and language choices that keep the same invitation.
+- See the next shared plan, full days together, and after-work windows at the top of the Friends itinerary. Tap a date to open it directly.
+- Start a shared stay from the guest guide and its arrival essentials. Previously issued links still open the same scoped views.
+
 ## 0.5.0
 
 - Share the read-only Friends itinerary from the trip. It opens with trip dates, the next shared plan, time together, and calendar options.

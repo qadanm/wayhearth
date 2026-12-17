@@ -18,6 +18,7 @@ const dayStyles = {
   long: { month: 'long', day: 'numeric' },
   short: { month: 'short', day: 'numeric' },
   day: { weekday: 'long', month: 'long', day: 'numeric' },
+  weekday: { weekday: 'short' },
   full: { year: 'numeric', month: 'long', day: 'numeric' },
 } satisfies Record<string, Intl.DateTimeFormatOptions>;
 

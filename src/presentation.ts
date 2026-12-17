@@ -28,7 +28,7 @@ export function languageSwitch(options: {
   locale: Locale;
   label: string;
   href: (locale: Locale) => string;
-  control: 'language' | 'guest-language' | 'download-language';
+  control: 'language' | 'guest-language' | 'download-language' | 'invite-language';
   installation?: InstallationConfig;
   className?: string;
 }) {

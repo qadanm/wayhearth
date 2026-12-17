@@ -7,7 +7,7 @@ import { locales as referenceLocales } from '../src/model.ts';
 import type { Locale, Seed } from '../src/model.ts';
 import type { Provider } from '../src/live/model.ts';
 import type { Sql } from '../scripts/database.ts';
-import { invitePath } from '../src/brand.ts';
+import { invitationHref } from '../src/brand.ts';
 import { localClockValue } from '../src/trip-collaboration.ts';
 import { interactionCopy } from '../src/i18n/trip-interaction.ts';
 import { applyTripEdit, canEditTime, currentOwnerInbox, dismissProposal, organizerToday, saveTripStop, stopVersion, tripEdit, tripStops } from './owner-trip.ts';
@@ -390,9 +390,10 @@ export function createOwner(options: OwnerOptions): (request: Request) => Promis
         if (!Number.isFinite(+expires) || expires <= instant || expires.toISOString().slice(0, 10) !== input.expires ||
           +expires - +instant > 3650 * day) return error(copy.invalid, 400, api, current);
         const link = await share(sql, selection, origin, expires, instant);
-        const invitation = kind === 'trip' ? new URL(invitePath('trips') + '?lang=' + encodeURIComponent(locale) + '#' + new URL(link).pathname.slice(1), origin).href : undefined;
-        return api ? json({ link, expires: expires.toISOString(), ...(invitation ? { invitation } : {}) }, 201)
-          : response(issuedPage(view, current.csrf, link, invitation), 201, false);
+        const product = kind === 'trip' ? 'trips' : 'guest';
+        const invitation = new URL(invitationHref(product, new URL(link).pathname, locale), origin).href;
+        return api ? json({ link, expires: expires.toISOString(), invitation }, 201)
+          : response(issuedPage(view, current.csrf, invitation, product), 201, false);
       }
       if (input.action === 'revoke' && (kind === 'trip' || kind === 'stay')) {
         if (!await retire(sql, kind, input.reference, instant)) return error(copy.missing, 404, api, current);

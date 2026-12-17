@@ -149,6 +149,16 @@ test('the Cloudflare installation stores organizer sessions, bilingual stays and
     const friendsOverview = await issue({ ...scope, role: 'friends' });
     assert.match(await (await request(new URL(friendsOverview.link).pathname + '?lang=en-XB')).text(), /By the ferry entrance RTL/);
     const stayLink = await issue({ kind: 'stay', id: stay });
+    const stayInvite = new URL(stayLink.invitation);
+    assert.equal(stayInvite.pathname, '/invite/stay');
+    assert.equal(stayInvite.hash, '#' + new URL(stayLink.link).pathname.slice(1));
+    const stayInvitation = await request(stayInvite.origin + stayInvite.pathname + '?lang=en-XB');
+    const stayInvitationHtml = await stayInvitation.text();
+    assert.match(stayInvitationHtml, /<html lang="en-XB" dir="rtl"/);
+    assert.match(stayInvitationHtml, /stay-invite-v2\.jpg/);
+    assert.match(stayInvitationHtml, /data-invite-language="en-XB"/);
+    assert.doesNotMatch(stayInvitationHtml, /Pier visit|Test guest|Courtyard gate/);
+    assert.ok(!stayInvitationHtml.includes(stayInvite.hash.slice(1)));
     const stayScope = { kind: 'stay', id: stay };
     async function stayRevision() {
       const page = await (await organizer('/owner/basics?kind=stay&id=' + stay)).text();
