@@ -4,7 +4,10 @@ Wayhearth gives you one link to send when someone asks what the plan is. Friends
 
 [Open a sample trip](https://qadanm.github.io/wayhearth/demo.html#friends) · [Setup guide](SELF-HOSTING.md) · [Agent API](docs/AGENT-API.md) · [Downloads](https://github.com/qadanm/wayhearth/releases)
 
-[![Wayhearth poster](site/assets/social-card.jpg)](https://qadanm.github.io/wayhearth/)
+[![Wayhearth trip invitation and Friends itinerary on two iPhone mockups](site/assets/wayhearth-campaign.jpg)](https://qadanm.github.io/wayhearth/)
+
+<a href="https://qadanm.github.io/wayhearth/demo.html#friends"><img src="site/assets/campaign-trips.webp" width="380" alt="Friends itinerary with the next shared plan and days together"></a>
+<a href="https://qadanm.github.io/wayhearth/demo.html#guest"><img src="site/assets/campaign-stays.webp" width="380" alt="Guest guide with arrival information and household shortcuts"></a>
 
 ## Install Wayhearth
 

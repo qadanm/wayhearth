@@ -1,6 +1,14 @@
 # Wayhearth artwork
 
-The fictional landscapes are part of the landing and demo headings. Copy and controls remain live HTML. The scenes contain no labels, maps or real properties.
+The fictional landscapes and product photographs support the landing page and demo. Copy and controls remain live HTML. The scenes use fictional places and contain no real properties.
+
+## Product photography
+
+`campaign-compact-*.webp`, `campaign-wide-*.webp`, `campaign-trips.webp`, `campaign-stays.webp`, and `wayhearth-campaign.jpg` show actual Wayhearth screens from a local fictional installation. The invitation and itinerary use Alder Bay, and the arrival and household guides use Willow District. The screens were captured in mobile Chromium and composited without changing the interface. The iPhone frames are original device mockups with no Apple branding. The release images omit browser URLs, real guest data, and source metadata.
+
+Two original ImageGen background plates were made for the December 2026 campaign. The first was briefed as an overhead photograph of dark forest-green bookcloth, an amber window shadow, and small corners of a canvas notebook and embossed paper. The second was briefed as a sunlit limestone surface with olive shadows and touches of linen and folded paper. Both briefs reserved the center for real screenshots and excluded lettering, logos, people, and devices. The portfolio and profile use the limestone composition, and the project landing page uses both settings. The images are included with the project owner's approval.
+
+## Open Door illustrations
 
 | Asset | Provenance and edit | Review |
 | --- | --- | --- |

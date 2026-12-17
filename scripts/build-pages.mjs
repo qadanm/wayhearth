@@ -10,6 +10,9 @@ const paths = [
   'assets/social-card.jpg', 'assets/favicon-32.png', 'assets/favicon.svg', 'assets/touch-icon.png', 'assets/wayhearth-lockup.svg',
   'assets/newsreader-italic-latin.woff2',
   'assets/alder-bay-600.webp', 'assets/alder-bay-1120.webp',
+  'assets/campaign-compact-480.webp', 'assets/campaign-compact-880.webp',
+  'assets/campaign-wide-960.webp', 'assets/campaign-wide-1600.webp',
+  'assets/campaign-stays.webp', 'assets/campaign-trips.webp', 'assets/wayhearth-campaign.jpg',
   'assets/threshold-phone-420.webp', 'assets/threshold-phone-780.webp',
   'assets/threshold-wide-960.webp', 'assets/threshold-wide-1536.webp',
 ].sort();

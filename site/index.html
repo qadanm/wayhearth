@@ -10,7 +10,8 @@
   <meta property="og:type" content="website">
   <meta property="og:title" content="Wayhearth · One link for the trip">
   <meta property="og:description" content="Share an itinerary with friends or a home guide with your guests. Updates appear on the same link.">
-  <meta property="og:image" content="https://qadanm.github.io/wayhearth/assets/social-card.jpg">
+  <meta property="og:image" content="https://qadanm.github.io/wayhearth/assets/wayhearth-campaign.jpg">
+  <meta property="og:image:alt" content="Wayhearth’s trip invitation and Friends itinerary on two iPhone mockups.">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="./assets/favicon-32.png" type="image/png" sizes="32x32">
   <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
@@ -26,9 +27,8 @@
   <main id="main">
     <section class="hero">
       <picture class="hero-scene">
-        <source media="(max-width: 45rem)" type="image/webp" srcset="./assets/threshold-phone-420.webp 420w, ./assets/threshold-phone-780.webp 780w" sizes="100vw">
-        <source type="image/webp" srcset="./assets/threshold-wide-960.webp 960w, ./assets/threshold-wide-1536.webp 1536w" sizes="100vw">
-        <img src="./assets/threshold-wide-960.webp" width="1536" height="1024" alt="" fetchpriority="high">
+        <source media="(max-width: 45rem)" type="image/webp" srcset="./assets/campaign-compact-480.webp 480w, ./assets/campaign-compact-880.webp 880w" sizes="100vw" width="880" height="880">
+        <img src="./assets/campaign-wide-1600.webp" srcset="./assets/campaign-wide-960.webp 960w, ./assets/campaign-wide-1600.webp 1600w" sizes="100vw" width="1600" height="950" alt="" fetchpriority="high">
       </picture>
       <div class="hero-inset frame">
         <div class="hero-copy">
@@ -39,8 +39,14 @@
       </div>
     </section>
     <section class="frame modules" aria-label="Trips and stays">
-      <div><h2>Share a trip</h2><p>Send the group a link with dates, meeting places, and time to catch up. Give travelers a separate view for flights and pickup details.</p><a class="section-link" href="./demo.html#friends">See what friends get</a></div>
-      <div><h2>Welcome a guest</h2><p>Put arrival instructions, tomorrow’s plans, and where to find the spare towels in one place. Add photos where a written step needs a little help.</p><a class="section-link" href="./demo.html#guest">Open the guest guide</a></div>
+      <div>
+        <img class="module-image" src="./assets/campaign-trips.webp" alt="Friends itinerary showing a dinner meetup and days together in Alder Bay" width="960" height="800" loading="lazy" decoding="async">
+        <h2>Share a trip</h2><p>Send the group a link with dates, meeting places, and time to catch up. Give travelers a separate view for flights and pickup details.</p><a class="section-link" href="./demo.html#friends">See what friends get</a>
+      </div>
+      <div>
+        <img class="module-image" src="./assets/campaign-stays.webp" alt="Guest guide showing an arrival plan and household shortcuts" width="960" height="800" loading="lazy" decoding="async">
+        <h2>Welcome a guest</h2><p>Put arrival instructions, tomorrow’s plans, and where to find the spare towels in one place. Add photos where a written step needs a little help.</p><a class="section-link" href="./demo.html#guest">Open the guest guide</a>
+      </div>
     </section>
     <section id="self-host" class="frame guide install-guide">
       <div><h2>Run Wayhearth yourself</h2><p>Wayhearth is MIT-licensed. Choose Trips, Stays, or both, and publish from your own installation.</p></div>
