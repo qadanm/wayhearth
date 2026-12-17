@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.0
 
 - Open trip and stay chat invitations with integrated artwork, a single opening action, and language choices that keep the same invitation.
 - See the next shared plan, full days together, and after-work windows at the top of the Friends itinerary. Tap a date to open it directly.
