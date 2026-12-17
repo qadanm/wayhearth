@@ -15,9 +15,23 @@ Open [the owner page](http://127.0.0.1:8787/owner) and enter the key from `~/.lo
 
 Leaving the owner key absent keeps the owner page disabled. If the key is lost, stop the application, move the old key out of the data directory, use `init-owner`, and restart. Restarting ends existing owner sessions. Control access to the backup and data directory separately from editor access.
 
-## Install from local release artifacts
+## Install a published release
 
-From the source checkout's `travel` directory, create a new artifact directory outside the checkout. The pack command also builds the browser exports.
+Download the runtime tarball, the optional viewer SDK tarball, and `SHA256SUMS` from [GitHub Releases](https://github.com/qadanm/wayhearth/releases). Verify the selected tarballs against the checksums before installing. For v0.2.0, run this in a dedicated directory containing the downloaded files.
+
+```sh
+shasum -a 256 -c --ignore-missing SHA256SUMS
+npm init -y
+npm install --ignore-scripts --save-exact ./qadanm-wayhearth-runtime-0.2.0.tgz
+# Install the SDK if the project also reads scoped itineraries from code.
+npm install --ignore-scripts --save-exact ./qadanm-wayhearth-0.2.0.tgz
+```
+
+Keep the downloaded archives and lockfile together so `npm ci --ignore-scripts` can repeat the installation. Set `WAYHEARTH_DATA_DIR` to a private persistent directory and set any installation configuration and locale or catalog paths. Run `npx --no-install wayhearth init-owner` and `npx --no-install wayhearth-server` from the consumer project.
+
+## Build and exercise release artifacts from source
+
+From the Wayhearth checkout, create a new artifact directory outside the checkout. The pack command builds the browser exports and writes the review receipt used by the installation helper.
 
 ```sh
 node scripts/pack-runtime.mjs /absolute/private/path/wayhearth-artifacts
@@ -113,17 +127,6 @@ Inspect the restored projections, then stop the rehearsal with `docker compose -
 
 Cloudflare D1 keeps its existing Worker configuration and deployment workflow. Apply its standard D1 migrations before switching the Worker version. Use the provider's database backups or Time Travel for D1 and the local commands above for native SQLite.
 
-## Independent Worker configuration
+## Cloudflare installation
 
-The `wayhearth` build mode uses `WAYHEARTH_D1_ID` and the same `WAYHEARTH_CONFIG` as Node. Optional `WAYHEARTH_HTTPS_DOMAIN` is the bare hostname for a custom domain. The build uses Worker assets and adds a polling trigger only when a provider is selected. The serialized public installation settings must fit in the Worker’s 5 KB text binding limit. Use a suitably small logo in that mode. [Cloudflare Workers limits](https://developers.cloudflare.com/workers/platform/limits/)
-
-```sh
-npm run build:exports
-npx cf deploy --mode wayhearth --no-provision --dry-run
-```
-
-Use a dedicated database and apply the current D1 migrations before an approved deployment. The current organizer runs on Node. The Cloudflare path preserves the viewer and the existing private operator workflow.
-
-## Cloudflare viewer
-
-The [Cloudflare adapter](https://github.com/qadanm/wayhearth/tree/main/deploy/worker) describes the D1 viewer and its asset binding. Use Node and SQLite for the organizer workflows documented on this page.
+Use the [Cloudflare deployment guide](https://github.com/qadanm/wayhearth/tree/main/deploy/worker) to run the viewer, organizer, invitations, RSVPs, and guest proposals on Workers. The Worker uses D1 for trips and stays and a SQLite-backed Durable Object for organizer sessions. Both runtimes use the same installation format, organizer API, language pack contract, venue catalog, and calendar identity rules. The default provider mode requires no third-party provider keys.

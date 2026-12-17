@@ -36,6 +36,8 @@ export interface OwnerOptions {
   defaultTimeZone?: string;
   linkTtlDays?: number;
   now?: () => Date;
+  state?: OwnerStateStore;
+  serializeWrite?: (write: () => Promise<Response>, busy: () => Response) => Promise<Response>;
 }
 
 const day = 86_400_000;
@@ -78,14 +80,41 @@ async function fields(request: Request): Promise<Fields> {
   if (Number(request.headers.get('content-length') ?? 0) > maxBody) throw new Error('large');
   const type = request.headers.get('content-type')?.split(';', 1)[0];
   if (type !== 'application/json' && type !== 'application/x-www-form-urlencoded') throw new Error('type');
-  const body = await request.text();
-  if (Buffer.byteLength(body) > maxBody) throw new Error('large');
+  if (!request.body) throw new Error('fields');
+  const stream = request.body.getReader();
+  const decoder = new TextDecoder();
+  let body = '';
+  let bytes = 0;
+  try {
+    for (let chunk = await stream.read(); !chunk.done; chunk = await stream.read()) {
+      bytes += chunk.value.byteLength;
+      if (bytes > maxBody) {
+        await stream.cancel();
+        throw new Error('large');
+      }
+      body += decoder.decode(chunk.value, { stream: true });
+    }
+    body += decoder.decode();
+  } finally {
+    stream.releaseLock();
+  }
   const data: unknown = type === 'application/json' ? JSON.parse(body) : Object.fromEntries(new URLSearchParams(body));
   if (!data || typeof data !== 'object' || Array.isArray(data) || Object.values(data).some((value) => typeof value !== 'string')) throw new Error('fields');
   return data as Fields;
 }
 
-interface Session { hash: Buffer; csrf: string; expires: number }
+interface Session { hash: string; csrf: string; expires: number }
+
+export interface OwnerState {
+  session?: Session;
+  failed: number;
+  retryAt: number;
+}
+
+export interface OwnerStateStore {
+  read(): OwnerState | undefined;
+  write(state: OwnerState): void;
+}
 
 export function createOwner(options: OwnerOptions): (request: Request) => Promise<Response> {
   const { db, sql, modules } = options;
@@ -101,11 +130,18 @@ export function createOwner(options: OwnerOptions): (request: Request) => Promis
   const credential = options.bootstrapToken;
   if (credential && !/^[A-Za-z0-9_-]{32,160}$/.test(credential)) throw new Error('The organizer key must be a random base64url credential of at least 32 characters.');
   const credentialHash = credential ? hash(credential) : null;
-  const proofKey = randomBytes(32);
-  let session: Session | undefined;
-  let failed = 0;
-  let retryAt = 0;
+  const purposeKey = (purpose: string) => createHmac('sha256', credentialHash ?? randomBytes(32)).update(purpose).digest();
+  const proofKey = purposeKey('wayhearth organizer proof v1');
+  const sessionKey = purposeKey('wayhearth organizer session v1');
+  const sessionHash = (token: string) => createHmac('sha256', sessionKey).update(token).digest();
+  let memory: OwnerState | undefined;
+  const state = options.state ?? { read: () => memory, write: (value: OwnerState) => { memory = value; } };
   let queue: Promise<unknown> = Promise.resolve();
+  const serialize = options.serializeWrite ?? ((write: () => Promise<Response>) => {
+    const result = queue.then(write);
+    queue = result.catch(() => undefined);
+    return result;
+  });
 
   function cookie(value: string, duration: number) {
     return `${cookieName}=${value}; Path=/owner; HttpOnly; SameSite=Strict; Max-Age=${duration}${secure ? '; Secure' : ''}`;
@@ -113,8 +149,10 @@ export function createOwner(options: OwnerOptions): (request: Request) => Promis
 
   function checkSession(request: Request): Session | undefined {
     const token = sessionToken(request);
-    if (!session || !token || !/^[A-Za-z0-9_-]{43}$/.test(token) || session.expires <= Date.now()) return undefined;
-    return timingSafeEqual(session.hash, hash(token)) ? session : undefined;
+    if (!token || !/^[A-Za-z0-9_-]{43}$/.test(token)) return undefined;
+    const session = state.read()?.session;
+    if (!session || session.expires <= Date.now()) return undefined;
+    return timingSafeEqual(Buffer.from(session.hash, 'hex'), sessionHash(token)) ? session : undefined;
   }
 
   function proof(current: Session, preview: RecipientPreview) {
@@ -221,7 +259,8 @@ export function createOwner(options: OwnerOptions): (request: Request) => Promis
 
     async function write(current: Session, input: Fields, api: boolean): Promise<Response> {
       if (input.action === 'sign-out') {
-        session = undefined;
+        const previous = state.read();
+        if (previous) state.write({ ...previous, session: undefined });
         const headers = { 'set-cookie': cookie('', 0) };
         return api ? json({ signedOut: true }, 200, headers) : response('', 303, false, { ...headers, location: '/owner' });
       }
@@ -353,24 +392,29 @@ export function createOwner(options: OwnerOptions): (request: Request) => Promis
       if (request.headers.get('origin') !== origin) return error(copy.denied, 403, api, current);
       let input: Fields;
       try { input = await fields(request); } catch { return error(copy.invalid, 400, api, current); }
+      const busy = () => error(copy.versionConflict, 409, api, current);
       if (input.action === 'sign-in') {
-        if (retryAt <= Date.now()) { failed = 0; retryAt = Date.now() + retryWindow; }
-        if (failed >= 8) return error(copy.wait, 429, api);
-        if (!input.key || !timingSafeEqual(credentialHash, hash(input.key))) {
-          failed++;
-          return error(copy.denied, 401, api);
-        }
-        failed = 0;
-        const token = nonce();
-        session = { hash: hash(token), csrf: nonce(), expires: Date.now() + sessionSeconds * 1000 };
-        const headers = { 'set-cookie': cookie(token, sessionSeconds) };
-        return api ? json({ schemaVersion: 1, csrf: session.csrf }, 200, headers)
-          : response('', 303, false, { ...headers, location: '/owner' });
+        return serialize(async () => {
+          const time = Date.now();
+          const previous = state.read() ?? { failed: 0, retryAt: 0 };
+          const attempts = previous.retryAt > time ? previous : { ...previous, failed: 0, retryAt: time + retryWindow };
+          if (attempts.failed >= 8) return error(copy.wait, 429, api);
+          if (!input.key || !timingSafeEqual(credentialHash, hash(input.key))) {
+            state.write({ ...attempts, failed: attempts.failed + 1 });
+            return error(copy.denied, 401, api);
+          }
+          const token = nonce();
+          const session = { hash: sessionHash(token).toString('hex'), csrf: nonce(), expires: time + sessionSeconds * 1000 };
+          state.write({ session, failed: 0, retryAt: attempts.retryAt });
+          const headers = { 'set-cookie': cookie(token, sessionSeconds) };
+          return api ? json({ schemaVersion: 1, csrf: session.csrf }, 200, headers)
+            : response('', 303, false, { ...headers, location: '/owner' });
+        }, busy);
       }
-      if (!current || current !== session) return error(copy.denied, 401, api);
+      if (!current) return error(copy.denied, 401, api);
       if (input.csrf !== current.csrf) return error(copy.denied, 403, api, current);
-      const result = queue.then(async () => {
-        if (current !== session || current.expires <= Date.now()) return error(copy.denied, 401, api);
+      return serialize(async () => {
+        if (checkSession(request)?.csrf !== current.csrf) return error(copy.denied, 401, api);
         try { return await write(current, input, api); } catch {
           const kind = input.kind;
           if (!api && enabled(kind, modules)) {
@@ -384,9 +428,7 @@ export function createOwner(options: OwnerOptions): (request: Request) => Promis
           }
           return error(copy.invalid, 400, api, current);
         }
-      });
-      queue = result.catch(() => undefined);
-      return result;
+      }, busy);
     }
 
     const result = await handle();

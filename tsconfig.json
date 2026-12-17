@@ -20,6 +20,7 @@
     "scripts/**/*.ts",
     "tests/**/*.ts",
     "cloudflare.config.ts",
-    "server/**/*.ts"
+    "server/**/*.ts",
+    "deploy/worker/**/*.ts"
   ]
 }
