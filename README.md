@@ -33,7 +33,7 @@ GitHub Releases also carries the versioned runtime and viewer SDK tarballs. For 
 | --- | --- |
 | Trips | Offers audience-specific schedules, scoped stop invitations, RSVP, time suggestions, calendar subscriptions, PDF and PNG |
 | Stays | Gives guests arrival instructions, a plan, nearby ideas and a reusable house guide |
-| Organizer | Creates plans and previews a recipient’s view before issuing a link. Runs on the Node service with SQLite |
+| Organizer | Creates plans and previews a recipient’s view before issuing a link. Runs on Node with SQLite or on Cloudflare |
 | GitHub Pages | Hosts the project, setup guide and interactive fictional demo |
 | Integrations | Read through the scoped API or SDK. Write through the authenticated organizer API with a preview or review step where applicable |
 

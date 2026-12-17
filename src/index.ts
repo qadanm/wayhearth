@@ -177,7 +177,7 @@ function requestLocale(request: Request, url: URL, installation?: InstallationCo
   return 'en';
 }
 
-function enabledProviders(installation?: InstallationConfig): readonly Provider[] | undefined {
+export function enabledProviders(installation?: InstallationConfig): readonly Provider[] | undefined {
   if (!installation) return;
   return installation.providers.mode === 'configured' ? installation.providers.enabled : [];
 }
@@ -196,7 +196,7 @@ function installationManifest(installation: InstallationConfig, locale: Locale) 
 }
 
 
-async function loadInstallation(env: Env) {
+export async function loadInstallation(env: Env) {
   const packs = env.LOCALE_RUNTIME ?? new Map(await Promise.all(
     (env.INSTALLATION_CONFIG ? localePackRequirements(JSON.parse(env.INSTALLATION_CONFIG)) : []).map(async ({ locale, packId }) => {
       const document = await env.LOCALE_PACKS?.get(packId, 'json') as { manifest?: unknown; messages?: unknown } | null;

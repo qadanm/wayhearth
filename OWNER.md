@@ -28,9 +28,9 @@ Link expiry uses the UTC day boundary shown in the issue form. Revocation disabl
 | `revoke` | `csrf`, `kind`, `reference` from the link list | Updated library |
 | `sign-out` | `csrf` | Session invalidation and cleared cookie |
 
-The enabled locales determine which localized form fields are required. Use suffix `En` or `Ar` on names such as `titleEn`, `titleAr`, `guestEn` or `areaAr`. Link creation checks that a fresh preview still matches the requested scope before issuing its capability. The same viewer engine supplies both the preview and the read-only link.
+The enabled locales determine which localized form fields are required. Use `titleEn` for English and `title.<locale>` for an installed locale, using its canonical tag. For example, a French installation uses `title.fr`, `guest.fr`, `area.fr`, `stopTitle.fr`, and `planTitle.fr`. Link creation checks that a fresh preview still matches the requested scope before issuing its capability. The same viewer engine supplies both the preview and the read-only link.
 
-Responses carry private no-store and noindex headers. The organizer uses a same-origin referrer policy so browser forms supply their Origin for CSRF validation. Viewer routes retain no-referrer. Run a single Node server process for a database. Sessions are intentionally in-process and signing in again replaces the prior session.
+Responses carry private no-store and noindex headers. The organizer uses a same-origin referrer policy so browser forms supply their Origin for CSRF validation. Viewer routes retain no-referrer. Run a single Node server process for a database. Signing in again replaces the previous session. Restarting Node ends the active session. On Cloudflare, the organizer Durable Object retains the session and rate-limit state across restarts. Concurrent Cloudflare writes return HTTP 409. Fetch a fresh version before retrying.
 
 ## Share a stop and update the same link
 

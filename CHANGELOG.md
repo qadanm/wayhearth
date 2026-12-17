@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0
+
+- Run the full organizer on Cloudflare Workers using the existing D1 itineraries and a SQLite-backed Durable Object for session state.
+- Preserve the organizer's revision and preview checks across Worker restarts. The same invite and calendar continue to work after an approved time change.
+- Document standalone Cloudflare deployments, custom language packs, and direct installation from verified release archives.
+
 ## 0.1.0-rc.2
 
 - Introduce the threshold identity across the public site, viewer and organizer headers, browser icons, link previews, and itinerary exports.
@@ -20,5 +26,3 @@
 - Added installation-level module switches and reference locale selection.
 - Introduced a native Node and SQLite runtime with the same viewer routes and a separate owner console.
 - Added isolated synthetic demo setup, versioned configuration examples and SQLite backup and restore.
-
-The application has not been publicly released.
