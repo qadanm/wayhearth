@@ -557,6 +557,11 @@ export function renderTrip(model: TripSnapshot, links: TripLinks, origin?: strin
     <div class="layout">
       <div class="primary">
         ${hero(model, next, links, replies)}
+        ${replies ? '' : `<nav class="trip-shortcuts" aria-label="${copy.tripActions}">
+          <a href="#itinerary">${icon('plan')}${copy.schedule}</a>
+          <a href="#calendar-panel">${icon('calendar')}${copy.calendar}</a>
+          ${model.optional.length && model.optionalDate ? `<a href="#optional">${icon('map')}${installation ? copy.alternateHeading : copy.optionalHeading}</a>` : ''}
+        </nav>`}
         ${availability(model, items)}
         ${optionalTrip(model, installation)}
         ${itinerary(model, items, next, replies)}

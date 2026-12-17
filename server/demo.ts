@@ -54,6 +54,13 @@ export async function createDemo(directory: string, origin: string, installation
         sections: [{
           key: 'arrivalAndAccess', title: localesWith('When you get here', (locale) => stayCopy(locale).arrivalAccess),
           body: localesWith('Meet at the reading room in the fictional Willow District.', (locale) => stayCopy(locale).arrivalHelp),
+        }, {
+          key: 'bathroomLaundry', title: localesWith('Towels & toiletries', (locale) => stayCopy(locale).tabs.home),
+          body: localesWith('Spare towels and an unopened toothbrush are on the bathroom shelf.', (locale) => stayCopy(locale).tabs.home),
+        }, {
+          key: 'foodAndKitchen', title: localesWith('Drinking water', (locale) => stayCopy(locale).tabs.home),
+          body: localesWith('Fill a glass from the filter jug in the fridge.', (locale) => stayCopy(locale).tabs.home),
+          steps: [{ text: localesWith('Lift the lid to refill the jug from the kitchen tap.', (locale) => stayCopy(locale).tabs.home) }],
         }],
       }, modules, authoring);
       await saveDocument(database.sql, 'guide', guide.data, now);

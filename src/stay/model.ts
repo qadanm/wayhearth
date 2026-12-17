@@ -16,6 +16,7 @@ export interface HomeSection {
   title: Localized;
   body: Localized;
   links?: { label: Localized; url: string }[];
+  steps?: { text: Localized; photo?: string }[];
 }
 export interface HomeContent {
   sections: HomeSection[];
@@ -26,6 +27,17 @@ export interface StayAvailability {
   date: string;
   status: AvailabilityStatus;
   note?: Localized;
+}
+export interface HostBusyBlock {
+  start: string;
+  end: string;
+  label?: Localized;
+}
+export interface GuestEntry {
+  label: Localized;
+  code: string;
+  from: string;
+  until: string;
 }
 export interface StayWindow {
   date: string;
@@ -48,6 +60,7 @@ export interface StayDefinition {
   homeProfileId?: string;
   home?: HomeContent;
   availability: StayAvailability[];
+  busy?: HostBusyBlock[];
 }
 export interface MemberDefinition {
   id: string;
@@ -60,6 +73,7 @@ export interface MemberDefinition {
   windows: StayWindow[];
   excursion?: { activityId: string; status: 'tentative'; dates: string[] };
   home?: HomeContent;
+  entry?: GuestEntry;
 }
 export interface StayImport {
   schemaVersion: 1;
@@ -90,6 +104,14 @@ export interface ResolvedStay {
   plans: StoredStayPlan[];
 }
 export type PublicStayPlan = PublicItem & { activityId?: string; occurrenceId?: string; planStatus: StayPlanDefinition['status'] };
+export interface GuestHomeSection {
+  key: HomeKey;
+  title: string;
+  body: string;
+  textLanguages?: { title?: Locale; body?: Locale };
+  links?: { label: string; url: string }[];
+  steps?: { text: string; locale: Locale; photo: boolean }[];
+}
 export interface StaySnapshot {
   locale: Locale;
   title: string;
@@ -104,7 +126,8 @@ export interface StaySnapshot {
   endDate: string;
   endStatus: StayEnd;
   preferenceKey: string;
-  home: { sections: { key: HomeKey; title: string; body: string; textLanguages?: { title?: Locale; body?: Locale }; links?: { label: string; url: string }[] }[]; hostContact?: { label: string; url: string }; available: boolean };
+  home: { sections: GuestHomeSection[]; hostContact?: { label: string; url: string }; available: boolean; entry?: { from: string; open: boolean } };
+  hostBusy: { start: string; end: string; label?: string }[];
   trips: { key: string; snapshot: TripSnapshot }[];
   featuredTrip: string | null;
   activities: ActivityView[];

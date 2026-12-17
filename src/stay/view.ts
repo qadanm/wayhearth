@@ -1,3 +1,7 @@
+import { guideCopy } from './guide-copy.ts';
+import { resolveContent } from '../i18n/content.ts';
+import { authoredFallbackLocale } from '../i18n/runtime.ts';
+import { localDate } from '../dates.ts';
 import { installationCurrency, runtimePack } from '../i18n/runtime.ts';
 import type { InstallationConfig } from '../installation.ts';
 import { brandTitle, languageSwitch, presentationAttributes } from '../presentation.ts';
@@ -9,7 +13,7 @@ import { uiCopy } from '../ui-copy.ts';
 import { escapeHtml as e, inlineText, renderTripAgenda, renderTripArrival, renderTripNext } from '../view.ts';
 import type { ActivityView } from './catalog/index.ts';
 import { stayCopy } from './copy.ts';
-import type { PublicStayPlan, StayLinks, StaySnapshot, StayTab } from './model.ts';
+import type { GuestEntry, PublicStayPlan, StayLinks, StaySnapshot, StayTab } from './model.ts';
 import type { TodayIdea } from './today.ts';
 
 type Copy = ReturnType<typeof stayCopy>;
@@ -142,6 +146,28 @@ function todayIdea(suggestion: TodayIdea, model: StaySnapshot, links: StayLinks,
     </a></li>`;
 }
 
+function busyTimes(model: StaySnapshot, blocks: StaySnapshot['hostBusy'], showDate = false) {
+  const copy = guideCopy(model.locale);
+  const formatted = (instant: string) => {
+    const { clock, period } = clockParts(instant, model.timeZone, model.locale);
+    return `<time datetime="${e(instant)}"><bdi dir="ltr">${e(clock)}</bdi> ${e(period)}</time>`;
+  };
+  return `<ul class="guest-busy-times">${blocks.map(({ start, end, label }) =>
+    `<li><span>${showDate ? dateTime(localDate(start, model.timeZone), model.locale, false) + ' · ' : ''}${mixed(label ?? copy.hostBusy, model.locale)}</span><span>${formatted(start)} – ${formatted(end)}</span></li>`,
+  ).join('')}</ul>`;
+}
+
+function quickGuide(model: StaySnapshot, links: StayLinks, copy: Copy) {
+  const labels = guideCopy(model.locale);
+  const arrival = model.phase === 'before' || model.phase === 'arrival';
+  const rows: [string, string, IconName][] = arrival
+    ? [['arrival', labels.arrival, 'home'], ['transport', copy.transport, 'map'], ['help', copy.help, 'message']]
+    : [['bathroomLaundry', labels.bathroom, 'laundry'], ['foodAndKitchen', labels.kitchen, 'kitchen'], ['wifi', copy.wifi, 'wifi']];
+  return `<section class="guest-quick-guide" aria-label="${e(labels.essentials)}"><h2>${e(labels.essentials)}</h2><ul>${rows.map(([id, text, glyph]) =>
+    `<li>${icon(glyph)}${navLink(links.home, text, model.locale, 'guest-guide-shortcut', '#guest-home-' + id)}</li>`,
+  ).join('')}</ul></section>`;
+}
+
 function today(model: StaySnapshot, links: StayLinks, copy: Copy, installation?: InstallationConfig) {
   const { locale, phase } = model;
   const trip = phaseTrip(model);
@@ -161,26 +187,26 @@ function today(model: StaySnapshot, links: StayLinks, copy: Copy, installation?:
   const regionalArt = !installation && /california|los angeles|hawthorne/iu.test(model.area);
   const art = phase === 'after' ? 'recap' : phase === 'before' || phase === 'arrival' || phase === 'away' ? 'waypoint' : regionalArt ? 'socal' : 'welcome';
   const hostWindow = model.availability.find(entry => entry.date === model.today);
-  const hostTiming = hostWindow?.status === 'after-work' ? copy.afterWork : hostWindow?.status === 'available' ? copy.hostFree : hostWindow?.status === 'unavailable' ? copy.unavailable : copy.noAvailability;
+  const guideLabels = guideCopy(locale);
+  const busy = model.hostBusy.filter(block => localDate(block.start, model.timeZone) <= model.today && localDate(Date.parse(block.end) - 1, model.timeZone) >= model.today);
+  const nowBusy = busy.some(block => Date.parse(block.start) <= Date.parse(model.now));
+  const hostTiming = nowBusy ? guideLabels.hostBusy : hostWindow?.status === 'after-work' ? copy.afterWork : hostWindow?.status === 'available' ? copy.hostFree : hostWindow?.status === 'unavailable' ? copy.unavailable : copy.noAvailability;
   const headingDetail = phase === 'away' ? trip?.title ?? copy.travelDetail : phase === 'return' && spotlight ? copy.returnDetail
     : phase === 'arrival' && travelPrimary ? copy.arrivalDetail : copy.welcome(model.displayName);
   const area = phase === 'away' ? '' : model.area;
   return `<div class="guest-heading guest-today-heading brand-heading"><div class="brand-heading-copy"><h1>${inlineText(model.title || copy.title, locale, model.textLanguages?.title)}</h1><p class="guest-date">${dateTime(model.today, locale)}${area ? ` <span class="guest-date-divider" aria-hidden="true">·</span> <span>${inlineText(area, locale, model.textLanguages?.area)}</span>` : ''}</p>
     <p>${mixed(headingDetail, locale)}</p></div>${installation?.brand.artwork === false ? '' : brandPicture(art)}</div>
-    <div class="guest-today-layout"><div class="guest-today-main">
+    <div class="guest-today-layout guest-today-stack"><div class="guest-today-main">
       <div data-guest-today-fallback${spotlight ? ' hidden' : ''}>${primary}</div>
+      ${!spotlight && canSeeHome && phase !== 'away' ? quickGuide(model, links, copy) : ''}
       ${ideas.length ? `<section class="guest-today-recommendations" aria-label="${e(commitment ? copy.beforePlanIdeas : copy.recommendations)}" data-guest-today-picks>
         ${commitment ? `<h2>${copy.beforePlanIdeas}</h2>` : laterDate && !spotlight ? `<h2>${copy.nextOuting} ${dateTime(laterDate, locale, false)}</h2>` : ''}<ul class="guest-idea-list guest-today-ideas"${spotlight ? ' data-guest-spotlight' : ''}>${ideas.map((idea, index) => todayIdea(idea, model, links, copy, spotlight, index)).join('')}</ul>
         <div class="guest-today-links">${navLink(links.explore, copy.exploreOptions, locale)}${forecast ? externalLink(forecast.url, isolateMixedText(copy.rainForecast, locale), 'guest-text-link') : ''}</div>
       </section>` : ''}
-      ${phase === 'arrival' ? `<div class="guest-arrival-note">${icon('message')}${hostContact(model, copy)}</div>` : ''}
       ${phase === 'away' && trip?.optional.length ? `<div class="guest-context-row">${navLink(links.plan, copy.viewOptional, locale, 'guest-text-link', '#optional')}</div>` : ''}
-      ${local ? `<div class="guest-host-note"><strong>${copy.hostAvailability}</strong><p>${hostTiming}${hostWindow?.note ? ` · ${mixed(hostWindow.note, locale)}` : ''}</p></div>` : ''}
-    </div>${canSeeHome ? `<aside class="guest-essentials" aria-labelledby="guest-essentials-title"><h2 id="guest-essentials-title">${copy.homeHelp}</h2><div class="guest-home-links">
-      <a href="${e(localizedPath(links.home, locale, '#guest-home-wifi'))}" data-guest-nav>${icon('wifi')}${copy.wifi}${icon('arrow')}</a>
-      <a href="${e(localizedPath(links.home, locale, '#guest-home-help'))}" data-guest-nav>${icon('message')}${copy.help}${icon('arrow')}</a>
-      <a href="${e(localizedPath(links.home, locale, '#guest-home-transport'))}" data-guest-nav>${icon('map')}${copy.transport}${icon('arrow')}</a>
-      </div></aside>` : ''}</div>`;
+      ${spotlight && canSeeHome ? quickGuide(model, links, copy) : ''}
+      ${hostWindow || busy.length ? `<div class="guest-host-note"><strong>${copy.hostAvailability}</strong>${hostWindow || nowBusy ? `<p>${e(hostTiming)}${!nowBusy && hostWindow?.note ? ` · ${mixed(hostWindow.note, locale)}` : ''}</p>` : ''}${busy.length ? busyTimes(model, busy.slice(0, 4)) + navLink(links.plan, guideLabels.upcomingBusy, locale, 'guest-text-link', '#guest-availability-title') : ''}</div>` : ''}
+    </div></div>`;
 }
 
 function drafts(copy: Copy) {
@@ -216,7 +242,7 @@ function proposed(model: StaySnapshot, links: StayLinks, copy: Copy) {
 function availability(model: StaySnapshot, copy: Copy) {
   if (model.phase === 'after') return '';
   const entries = model.availability.filter(entry => entry.date >= model.today).slice(0, 7);
-  return `<section class="guest-section" aria-labelledby="guest-availability-title"><div class="guest-section-head"><h2 id="guest-availability-title">${copy.hostAvailability}</h2></div>${entries.length ? `<ul class="guest-plan-list">${entries.map(entry => `<li><strong>${dateTime(entry.date, model.locale)}</strong><span>${entry.status === 'after-work' ? copy.afterWork : entry.status === 'available' ? copy.hostFree : copy.unavailable}${entry.note ? ` · ${mixed(entry.note, model.locale)}` : ''}</span></li>`).join('')}</ul>` : `<p>${copy.noAvailability}</p>`}</section>`;
+  return `<section class="guest-section" aria-labelledby="guest-availability-title"><div class="guest-section-head"><h2 id="guest-availability-title" tabindex="-1">${copy.hostAvailability}</h2></div>${entries.length ? `<ul class="guest-plan-list">${entries.map(entry => `<li><strong>${dateTime(entry.date, model.locale)}</strong><span>${entry.status === 'after-work' ? copy.afterWork : entry.status === 'available' ? copy.hostFree : copy.unavailable}${entry.note ? ` · ${mixed(entry.note, model.locale)}` : ''}</span></li>`).join('')}</ul>` : model.hostBusy.length ? '' : `<p>${copy.noAvailability}</p>`} ${model.hostBusy.length ? `${entries.length ? `<h3>${e(guideCopy(model.locale).upcomingBusy)}</h3>` : ''}${busyTimes(model, model.hostBusy, true)}` : ''}</section>`;
 }
 
 function plan(model: StaySnapshot, links: StayLinks, copy: Copy, installation?: InstallationConfig) {
@@ -308,7 +334,10 @@ function explore(model: StaySnapshot, links: StayLinks, copy: Copy, installation
 function home(model: StaySnapshot, links: StayLinks, copy: Copy, installation?: InstallationConfig) {
   if (!model.home.available || model.phase === 'after') return `<div class="guest-heading"><h1>${copy.afterTitle}</h1><p>${copy.afterDetail}</p>${navLink(links.plan, copy.viewPlan, model.locale)}</div>`;
   const sections = model.home.sections;
-  const sectionHtml = (section: typeof sections[number]) => `<p>${inlineText(section.body, model.locale, section.textLanguages?.body)}</p>${section.links?.length ? `<div class="guest-actions">${section.links.map(link => externalLink(link.url, link.label, 'guest-text-link')).join('')}</div>` : ''}`;
+  const labels = guideCopy(model.locale);
+  const sectionHtml = (section: typeof sections[number]) => `<p>${inlineText(section.body, model.locale, section.textLanguages?.body)}</p>${section.steps?.length ? `<ol class="guest-guide-steps">${section.steps.map((step, index) =>
+    `<li><figure>${step.photo ? `<img src="${e(links.home)}/photos/${section.key}/${index}" alt="" loading="lazy" decoding="async">` : ''}<figcaption>${inlineText(step.text, model.locale, step.locale)}</figcaption></figure></li>`,
+  ).join('')}</ol>` : ''}${section.links?.length ? `<div class="guest-actions">${section.links.map(link => externalLink(link.url, link.label, 'guest-text-link')).join('')}</div>` : ''}`;
   const consumed = new Set<string>();
   const findSection = (...keys: string[]) => {
     const section = sections.find(item => keys.includes(item.key));
@@ -317,26 +346,46 @@ function home(model: StaySnapshot, links: StayLinks, copy: Copy, installation?: 
   };
   const primary = [
     { id: 'arrival', key: 'arrivalAndAccess', title: copy.arrivalAccess, glyph: 'home', fallback: `<p>${copy.arrivalHelp}</p>` },
+    { id: 'bathroomLaundry', key: 'bathroomLaundry', title: labels.bathroom, glyph: 'laundry', fallback: `<p>${e(labels.checkWithHost)}</p>` },
+    { id: 'foodAndKitchen', key: 'foodAndKitchen', title: labels.kitchen, glyph: 'kitchen', fallback: `<p>${e(labels.checkWithHost)}</p>` },
     { id: 'wifi', key: 'wifi', title: copy.wifi, glyph: 'wifi', fallback: `<p>${copy.wifiHelp}</p>` },
     { id: 'transport', key: 'transportAndParking', title: copy.transport, glyph: 'map', fallback: `<p>${copy.transportHelp}</p>` },
     { id: 'help', key: 'hostContact', title: copy.help, glyph: 'message', fallback: '' },
   ] as const;
   const primaryRows = primary.map(row => {
     const section = findSection(row.key, row.id);
-    const extra = row.id === 'help' ? hostContact(model, copy) : '';
+    const entry = row.id === 'arrival' ? model.home.entry : undefined;
+    const entryDate = entry && localDate(entry.from, model.timeZone);
+    const entryTime = entry && clockParts(entry.from, model.timeZone, model.locale);
+    const extra = row.id === 'help' ? hostContact(model, copy) : entry?.open
+      ? `<a class="control guest-entry-link" href="${e(localizedPath(links.home + '/entry', model.locale))}">${e(labels.entryCode)}${icon('arrow')}</a>`
+      : entryDate && entryTime ? `<p class="guest-muted">${e(labels.codeAvailableFrom)} ${dateTime(entryDate, model.locale, false)} · <bdi dir="ltr">${e(entryTime.clock)}</bdi> ${e(entryTime.period)}</p>` : '';
     const metro = row.id === 'transport' && /california|los angeles|hawthorne/i.test(model.area) ? externalLink('https://www.metro.net/riding/', copy.laMetro, 'guest-text-link') : '';
     const local = row.id === 'transport' && model.area ? `<div class="guest-actions">${['groceries', 'pharmacies'].map(kind => externalLink(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${kind} ${model.area}`)}`, kind === 'groceries' ? copy.groceries : copy.pharmacies, 'guest-text-link')).join('')}</div>` : '';
-    return `<section class="guest-guide-row" id="guest-home-${row.id}"><span class="guest-guide-icon">${icon(row.glyph)}</span><div><h2>${e(section?.title ?? row.title)}</h2>${section ? sectionHtml(section) : row.fallback}${extra}${metro}${local}</div></section>`;
+    return `<section class="guest-guide-row" id="guest-home-${row.id}" tabindex="-1"><span class="guest-guide-icon">${icon(row.glyph)}</span><div><h2>${e(section?.title ?? row.title)}</h2>${section ? sectionHtml(section) : row.fallback}${extra}${metro}${local}</div></section>`;
   }).join('');
   const departure = findSection('checkout', 'departure');
   const emergency = findSection('emergencyAndExit', 'emergency');
   const hasUsEmergency = model.timeZone.startsWith('America/') && /united states|\bUSA\b|California|Oregon|Washington|\bCA\b|\bOR\b|\bWA\b/i.test(model.area);
   return `<div class="guest-heading guest-home-heading brand-heading"><div class="brand-heading-copy"><h1>${copy.homeHeading}</h1><p>${inlineText(model.area || copy.homeDetail, model.locale, model.textLanguages?.area)}</p></div>${installation?.brand.artwork === false ? '' : brandPicture('welcome')}</div>
+    <nav class="guest-home-index" aria-label="${e(copy.confirmedHome)}">${primary.map(row => `<a href="#guest-home-${row.id}">${icon(row.glyph)}${e(row.title)}</a>`).join('')}</nav>
     <div class="guest-guide" aria-label="${copy.confirmedHome}">${primaryRows}
     ${sections.filter(section => !consumed.has(section.key)).map(section => `<section class="guest-guide-row"><span class="guest-guide-icon">${icon('home')}</span><div><h2>${e(section.title)}</h2>${sectionHtml(section)}</div></section>`).join('')}
     ${emergency || hasUsEmergency ? `<section class="guest-guide-row"><span class="guest-guide-icon">${icon('message')}</span><div><h2>${e(emergency?.title ?? copy.emergency)}</h2>${emergency ? sectionHtml(emergency) : ''}${hasUsEmergency ? `<p>${copy.emergencyHelp}</p><div class="guest-actions"><a class="control" href="tel:911">${copy.emergencyCall}</a>${externalLink('https://www.911.gov/calling-911/', copy.emergencySource, 'guest-text-link')}</div>` : ''}</div></section>` : ''}
     <section class="guest-guide-row guest-departure"><span class="guest-guide-icon">${icon('travel')}</span><div><h2>${e(departure?.title ?? copy.departureChecklist)}</h2><p>${departureLabel(model, copy)}</p>${departure ? sectionHtml(departure) : ''}<ul>${copy.departureTasks.map(task => `<li>${e(task)}</li>`).join('')}</ul></div></section>
   </div>`;
+}
+
+export function renderEntry(entry: GuestEntry, base: string, locale: Locale, origin?: string, installation?: InstallationConfig) {
+  const copy = guideCopy(locale);
+  const title = resolveContent(entry.label, locale, authoredFallbackLocale());
+  const brand = brandTitle(locale, 'guest', installation);
+  return `<!doctype html><html lang="${e(locale)}" dir="${displayDirection(locale)}"${presentationAttributes(installation)}><head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="color-scheme" content="light dark">
+  <title>${e(copy.entryCode)} · ${e(brand)}</title>${brandHead(locale, origin, 'guest', installation)}<link rel="stylesheet" href="/ui/style.css"><link rel="stylesheet" href="/ui/stay.css"></head>
+  <body><main class="guest-frame guest-main guest-entry"><a class="guest-text-link" href="${e(localizedPath(base + '/home', locale, '#guest-home-arrival'))}">${e(copy.backToGuide)}</a>
+  <h1>${title ? inlineText(title.text, locale, title.locale) : e(copy.entryCode)}</h1><p>${e(copy.entryHelp)}</p>
+  <p class="guest-access-code" dir="ltr"><code>${e(entry.code)}</code></p></main><script src="/ui/guest-entry.js" type="module"></script></body></html>`;
 }
 
 function documentData(model: StaySnapshot, copy: Copy, tab: StayTab) {

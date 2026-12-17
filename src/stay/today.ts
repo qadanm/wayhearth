@@ -1,7 +1,7 @@
 import { zonedDateTime } from '../dates.ts';
 import type { WeatherView } from '../live/model.ts';
 import type { ActivityView } from './catalog/types.ts';
-import type { PublicStayPlan, StayAvailability, StayPhase } from './model.ts';
+import type { HostBusyBlock, PublicStayPlan, StayAvailability, StayPhase } from './model.ts';
 
 const day = 86_400_000;
 const minute = 60_000;
@@ -68,6 +68,7 @@ export function projectToday(input: {
   inventory: readonly ActivityView[];
   confirmed: readonly PublicStayPlan[];
   availability?: StayAvailability['status'];
+  hostBusy?: readonly Pick<HostBusyBlock, 'start' | 'end'>[];
   weather?: WeatherView | null;
   maxAdmission?: number;
   returnReported?: boolean;
@@ -96,6 +97,9 @@ export function projectToday(input: {
     const start = Math.max(nowMinute + travel, activity.todayHours?.start ?? 0);
     const end = start + (commitment ? activity.duration[1] : activity.duration[0]);
     const close = activity.todayHours?.end ?? (activity.daylight ? 1000 : 24 * 60);
+    const leaveAt = +input.now + (start - travel - nowMinute) * minute;
+    const backAt = +input.now + (end + travel - nowMinute) * minute;
+    if (!activity.solo && input.hostBusy?.some(block => Date.parse(block.start) < backAt && Date.parse(block.end) > leaveAt)) return [];
     const fits = end <= close && end + travel <= deadline - (commitment ? 15 : 0);
     if (!activity.dates.includes(input.today) || !fits || (commitment && certainty === 'check')) return [];
 

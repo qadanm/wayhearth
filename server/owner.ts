@@ -1,4 +1,4 @@
-import type { HomeProfile } from '../src/stay/model.ts';
+import type { HomeProfile, StayImport } from '../src/stay/model.ts';
 import type { InstallationConfig } from '../src/installation.ts';
 import { canonicalLocale } from '../src/i18n/registry.ts';
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
@@ -15,7 +15,7 @@ import { shareOrigin } from '../scripts/plan-ops.ts';
 import { ownerMessages } from './owner-copy.ts';
 import {
   applyOperationalUpdate, enabled, guideStarter, library, linkList, normalizedDocument, planDay, record, recordRevision,
-  retire, reviseBasics, saveDocument, share, sharePreview, starter,
+  retire, reviseBasics, reviseEntry, saveDocument, share, sharePreview, starter,
 } from './owner-records.ts';
 import type { Fields, Modules, RecipientPreview } from './owner-records.ts';
 import { basicsPage, editor, issuedPage, libraryPage, newGuidePage, previewPage, revokePage, shell, signIn, startForm } from './owner-view.ts';
@@ -43,7 +43,7 @@ export interface OwnerOptions {
 const day = 86_400_000;
 const sessionSeconds = 8 * 60 * 60;
 const retryWindow = 5 * 60_000;
-const maxBody = 230_000;
+const maxBody = 1_048_576;
 const cookieName = 'wayhearth_owner';
 
 const privateHeaders = {
@@ -55,7 +55,7 @@ const privateHeaders = {
   'x-content-type-options': 'nosniff',
   'x-frame-options': 'DENY',
   'cross-origin-resource-policy': 'same-origin',
-  'content-security-policy': "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
+  'content-security-policy': "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; font-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
 };
 
 function response(body: string, status: number, json: boolean, extras?: Record<string, string>) {
@@ -239,7 +239,7 @@ export function createOwner(options: OwnerOptions): (request: Request) => Promis
         const id = url.searchParams.get('id') ?? '';
         const guide = await record(sql, kind, id) as HomeProfile | null;
         if (!guide) return error(copy.missing, 404, api, current);
-        return response(newGuidePage(view, current.csrf, { guide, revision: await recordRevision(guide) }), 200, false);
+        return response(newGuidePage(view, current.csrf, { guide, revision: await recordRevision(guide) }, url.searchParams.get('section') ?? undefined), 200, false);
       }
       if (url.pathname === '/owner/basics' && (kind === 'trip' || kind === 'stay')) {
         const id = url.searchParams.get('id') ?? '';
@@ -314,6 +314,17 @@ export function createOwner(options: OwnerOptions): (request: Request) => Promis
         if (previous && input.version !== await recordRevision(previous)) return error(copy.versionConflict, 409, api, current);
         const draft = guideStarter(input, modules, locales, previous ?? undefined);
         await saveDocument(sql, kind, draft.data, instant);
+        return api ? showHome(current, api, copy.saved) : response('', 303, false, {
+          location: '/owner/basics?kind=guide&id=' + encodeURIComponent(draft.id) + '&section=' + encodeURIComponent(input.section ?? 'arrivalAndAccess') + '&lang=' + encodeURIComponent(locale),
+        });
+      }
+      if ((input.action === 'save-entry' || input.action === 'save-busy') && kind === 'stay') {
+        const saved = await record(sql, kind, input.id ?? '') as StayImport | null;
+        if (!saved) return error(copy.missing, 404, api, current);
+        if (input.version !== await recordRevision(saved)) return error(copy.versionConflict, 409, api, current);
+        const updated = input.action === 'save-entry' ? reviseEntry(saved, input, modules, locales)
+          : normalizedDocument('stay', { ...saved, stay: { ...saved.stay, busy: JSON.parse(input.busy ?? '') } }, modules, locales);
+        await saveDocument(sql, kind, updated.data, instant);
         return showHome(current, api, copy.saved);
       }
       if ((input.action === 'basics' || input.action === 'new-day-plan') && (kind === 'trip' || kind === 'stay')) {

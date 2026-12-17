@@ -6,6 +6,7 @@ import type { Localized } from '../model.ts';
 import { audiences } from '../model.ts';
 import { installationActivities } from '../i18n/runtime.ts';
 import { catalogIds } from './catalog/index.ts';
+import { guidePhoto, maxGuidePhotos, maxGuideSteps } from './guide.ts';
 import { availabilityStates, homeKeys, stayStates } from './model.ts';
 import type { HomeProfile, StayImport, StayPlanDefinition } from './model.ts';
 
@@ -30,8 +31,17 @@ function authoringSchemas(authoring?: AuthoredLocales) {
   const localized = (max: number) => authoredPublicCopy(publicText(max), authoring);
   const personName = authoredPublicCopy(publicText(80), authoring);
   const contact = z.strictObject({ approved: z.literal(true), label: localized(60), url: contactUrl });
-  const section = z.strictObject({ key: z.enum(homeKeys), title: localized(90), body: localized(1100), links: z.array(z.strictObject({ label: localized(70), url: publicUrl })).max(4).optional() });
-  const homeContent = { sections: z.array(section).max(homeKeys.length), hostContact: contact.optional() };
+  const photo = z.string().refine(value => Boolean(guidePhoto(value)), 'Use a small JPEG without metadata.');
+  const step = z.strictObject({ text: localized(280), photo: photo.optional() });
+  const section = z.strictObject({ key: z.enum(homeKeys), title: localized(90), body: localized(1100),
+    links: z.array(z.strictObject({ label: localized(70), url: publicUrl })).max(4).optional(), steps: z.array(step).max(maxGuideSteps).optional() });
+  const sections = z.array(section).max(homeKeys.length).refine(items =>
+    items.flatMap(item => item.steps ?? []).filter(item => item.photo).length <= maxGuidePhotos, 'A guide supports up to five photos.');
+  const homeContent = { sections, hostContact: contact.optional() };
+  const busy = z.strictObject({ start: instant, end: instant, label: localized(40).optional() })
+    .refine(item => Date.parse(item.start) < Date.parse(item.end), 'Busy windows must end after they start.');
+  const entry = z.strictObject({ label: localized(80), code: z.string().regex(/^[A-Za-z0-9 #*–-]{3,24}$/),
+    from: instant, until: instant }).refine(item => Date.parse(item.from) < Date.parse(item.until), 'Entry access must end after it starts.');
   const availability = z.strictObject({ date: localDay, status: z.enum(availabilityStates), note: localized(220).optional() });
   const window = z.strictObject({ date: localDay, kind: z.enum(['arrival', 'suggestion', 'tentative_departure']), activityIds: z.array(activityId).max(12), note: localized(280).optional() });
   const staySchema = z.strictObject({
@@ -40,14 +50,14 @@ function authoringSchemas(authoring?: AuthoredLocales) {
       id: identifier, title: localized(100), area: localized(90), cityRegion: z.enum(['southern_california', 'none']), timeZone: zone,
       forecastArea: z.literal('LAX').optional(),
       startDate: localDay, endDate: localDay, endStatus: z.enum(stayStates), homeProfileId: identifier.optional(),
-      home: z.strictObject(homeContent).optional(), availability: z.array(availability).max(180),
+      home: z.strictObject(homeContent).optional(), availability: z.array(availability).max(180), busy: z.array(busy).max(240).optional(),
     }),
     member: z.strictObject({
       id: identifier, displayName: personName, ageBand: z.enum(['18–20', '21+', 'unknown']).optional(),
       maxAdmission: z.int().min(0).max(500).optional(),
       interests: z.array(identifier).max(24), featuredIds: z.array(activityId).max(44), excludedActivityIds: z.array(activityId).max(44),
       windows: z.array(window).max(120), excursion: z.strictObject({ activityId, status: z.literal('tentative'), dates: z.array(localDay).max(12) }).optional(),
-      home: z.strictObject(homeContent).optional(),
+      home: z.strictObject(homeContent).optional(), entry: entry.optional(),
     }),
     trips: z.array(z.strictObject({ tripId: identifier, role: z.enum(audiences) })).max(12),
   });
@@ -120,6 +130,13 @@ export function validateStay(input: unknown, options?: StayImportOptions): StayI
   const inside = (day: string) => day >= stay.startDate && day <= stay.endDate;
   const dates = [...stay.availability.map(({ date }) => date), ...member.windows.map(({ date }) => date), ...member.excursion?.dates ?? []];
   if (dates.some((date) => !inside(date))) throw new Error('Stay availability and suggested dates must be within the stay.');
+  const lastDate = (end: string) => localDate(Date.parse(end) - 1, stay.timeZone);
+  if (stay.busy?.some(block => !inside(localDate(block.start, stay.timeZone)) || !inside(lastDate(block.end)))) {
+    throw new Error('Host busy windows must fall within the stay.');
+  }
+  if (member.entry && (!inside(localDate(member.entry.from, stay.timeZone)) || !inside(lastDate(member.entry.until)))) {
+    throw new Error('Guest entry codes must only be available during the stay.');
+  }
   unique(stay.availability.map(({ date }) => date), 'Availability dates');
   unique(member.windows.map(({ date }) => date), 'Candidate dates');
   unique(trips.map(({ tripId }) => tripId), 'Assigned trips');

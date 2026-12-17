@@ -1,3 +1,4 @@
+import { guideMessages } from '../stay/guide-copy.ts';
 import { ownerCopy } from '../../server/owner-copy.ts';
 import { stayMessages as planner } from '../../public/ui/stay-messages.js';
 import { tripInteraction } from './trip-interaction.ts';
@@ -51,7 +52,10 @@ export function translationTemplate(locale?: string, includeInteraction = true):
   for (const [namespace, catalog] of Object.entries(messageManifest)) {
     if (namespace !== 'languageNames') collect(catalog.en, namespace);
   }
-  if (includeInteraction) collect(tripInteraction.en, 'tripInteraction');
+  if (includeInteraction) {
+    collect(tripInteraction.en, 'tripInteraction');
+    collect(guideMessages, 'guide');
+  }
   collect(ownerCopy.en, 'owner');
   collect(planner.en, 'planner');
   const template: Record<string, string> = { ...messages, ...templates };
@@ -77,7 +81,8 @@ export function buildLocalePack(manifestInput: unknown, messageInput: unknown): 
     [...new Set([...value.matchAll(/\{([a-zA-Z][a-zA-Z0-9_]*)\}/g)].map((match) => match[1]))],
   ]));
   const messages = validatePackMessages(messageInput, contract, Object.fromEntries(
-    Object.keys(tripInteraction.en).map(key => ['tripInteraction.' + key, []]),
+    [...Object.keys(tripInteraction.en).map(key => ['tripInteraction.' + key, []]),
+      ...Object.keys(guideMessages).map(key => ['guide.' + key, []])],
   ));
   for (const key of ['exports.fileBase', 'exports.optionalFileBase']) {
     if (!/^[\p{L}\p{N}][\p{L}\p{M}\p{N}-]{0,79}$/u.test(messages[key])) throw new Error(`Use a portable filename for ${key}.`);

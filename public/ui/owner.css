@@ -69,3 +69,14 @@ main.owner-frame { padding-block-end: max(3rem, env(safe-area-inset-bottom)); }
   .owner-sign-in form .owner-primary, .owner-share .owner-primary { justify-self: stretch; }
   .owner-masthead .brand-heading-art, .owner-sign-in-intro .brand-heading-art { opacity: .56; }
 }
+
+.owner-guide-topics { display: flex; flex-wrap: wrap; gap: .35rem; margin-block: .7rem 1rem; }
+.owner-guide-topics a {
+  display: inline-flex; align-items: center; min-block-size: 2.75rem; padding: .33rem .55rem;
+  border: 1px solid var(--line); border-radius: .56rem; text-decoration: none;
+}
+.owner-guide-topics a[aria-current="page"] { color: var(--green); background: var(--wash); border-color: currentColor; font-weight: 700; }
+.owner-guide-step { border-block-start: 1px solid var(--line); }
+.owner-guide-step > summary { min-block-size: 2.75rem; padding-block: .62rem; cursor: pointer; font-weight: 660; }
+.owner-guide-step label { margin-block-end: .6rem; }
+.owner-guide-step input[type="file"] { max-inline-size: 100%; }

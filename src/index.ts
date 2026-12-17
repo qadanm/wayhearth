@@ -25,7 +25,9 @@ import { stayTabs } from './stay/model.ts';
 import type { ResolvedStay, StayLinks, StayTab } from './stay/model.ts';
 import { projectAssignedTrip, projectStay, readActivityObservations, readStayForecast, readStayTrips, stayCalendar } from './stay/projection.ts';
 import { resolveStay } from './stay/store.ts';
-import { renderStay } from './stay/view.ts';
+import { renderEntry, renderStay } from './stay/view.ts';
+import { activeEntry, effectiveGuide, guideAvailable, guidePhoto } from './stay/guide.ts';
+import type { HomeKey } from './stay/model.ts';
 import { escapeHtml, renderTrip, renderUnavailable } from './view.ts';
 
 export interface Env extends LiveEnv {
@@ -131,6 +133,17 @@ function stayRootLinks(base: string, locale: Locale, trips: Awaited<ReturnType<t
 }
 
 async function stayResponse(env: Env, stay: ResolvedStay, base: string, leaf: string, locale: Locale, now: Date, unavailable: () => Response, origin: string, installation?: InstallationConfig) {
+  if (leaf === 'home/entry') {
+    const entry = activeEntry(stay, now);
+    return entry ? response(renderEntry(entry, base, locale, origin, installation), 'text/html; charset=utf-8') : unavailable();
+  }
+  const photo = /^home\/photos\/([a-zA-Z]+)\/([0-4])$/.exec(leaf);
+  if (photo) {
+    if (!guideAvailable(stay, now)) return unavailable();
+    const image = effectiveGuide(stay).sections.get(photo[1] as HomeKey)?.steps?.[Number(photo[2])]?.photo;
+    const bytes = image && guidePhoto(image);
+    return bytes ? response(bytes, 'image/jpeg') : unavailable();
+  }
   const tripsEnabled = installation?.modules.trips !== false;
   const providers = enabledProviders(installation);
   const primary = tripsEnabled ? (stay.trips.find(({ tripId }) => tripId === stay.legacyTrip) ?? stay.trips[0]) : undefined;

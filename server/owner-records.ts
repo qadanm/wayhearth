@@ -1,3 +1,6 @@
+import { homeKeys } from '../src/stay/model.ts';
+import { maxGuideSteps } from '../src/stay/guide.ts';
+import { localClockInstant } from '../src/trip-collaboration.ts';
 import { randomUUID } from 'node:crypto';
 import { nextDate } from '../src/dates.ts';
 import { resolveContent } from '../src/i18n/content.ts';
@@ -260,15 +263,41 @@ export function starter(kind: ShareKind, fields: Fields, now: Date, modules: Mod
 
 export function guideStarter(fields: Fields, modules: Modules, locales: AuthoredLocales, previous?: HomeProfile) {
   const sections = previous?.sections ?? [];
-  const arrival = sections.find(({ key }) => key === 'arrivalAndAccess');
-  const update: HomeProfile['sections'][number] = { ...arrival, key: 'arrivalAndAccess',
-    title: localizedFields(fields, 'title', locales, arrival?.title),
-    body: localizedFields(fields, 'notes', locales, arrival?.body),
+  const key = fields.section ?? 'arrivalAndAccess';
+  const target = homeKeys.find(value => value === key);
+  if (!target) throw new Error('Unknown guide section.');
+  const saved = sections.find(section => section.key === target);
+  const steps = fields.editSteps === 'on' ? Array.from({ length: maxGuideSteps }, (_, index) => {
+    const text = localizedFields(fields, 'step' + index, locales);
+    const photo = fields['removePhoto' + index] === 'on' ? undefined
+      : fields['photo' + index] || saved?.steps?.[index]?.photo;
+    if (!Object.values(text).some(value => value.trim())) {
+      if (photo) throw new Error('Describe the step shown in each photo.');
+      return null;
+    }
+    return { text, photo };
+  }).filter(step => step !== null) : saved?.steps;
+  const update: HomeProfile['sections'][number] = { ...saved, key: target, steps,
+    title: localizedFields(fields, 'title', locales, saved?.title),
+    body: localizedFields(fields, 'notes', locales, saved?.body),
   };
   return normalizedDocument('guide', {
     ...previous, id: previous?.id ?? `guide-${randomUUID().slice(0, 12)}`,
-    sections: arrival ? sections.map((section) => section === arrival ? update : section) : [update, ...sections],
+    sections: saved ? sections.map(section => section === saved ? update : section) : [...sections, update],
   }, modules, locales);
+}
+
+export function reviseEntry(saved: StayImport, fields: Fields, modules: Modules, locales: AuthoredLocales) {
+  const { entry, ...member } = saved.member;
+  if (fields.clearEntry === 'on') return normalizedDocument('stay', { ...saved, member }, modules, locales);
+  const zone = saved.stay.timeZone;
+  const from = localClockInstant(fields.entryFrom ?? '', zone);
+  const until = localClockInstant(fields.entryUntil ?? '', zone);
+  if (!from || !until) throw new Error('Choose a valid local start and end time.');
+  return normalizedDocument('stay', { ...saved, member: { ...member, entry: {
+    label: localizedFields(fields, 'entryLabel', locales, entry?.label),
+    code: fields.entryCode?.trim() || entry?.code, from: from.replace('.000Z', 'Z'), until: until.replace('.000Z', 'Z'),
+  } } }, modules, locales);
 }
 
 export async function reviseBasics(sql: Sql, kind: ShareKind, data: RecordType, fields: Fields, modules: Modules, locales: AuthoredLocales) {

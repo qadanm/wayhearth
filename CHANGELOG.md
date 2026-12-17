@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0
+
+- Put arrival and household shortcuts on Today and add a section index and illustrated instructions to the home guide.
+- Let organizers reuse guides, attach on-device JPEGs, and issue time-limited entry codes to an individual stay link.
+- Import reviewed busy times from a local calendar export and use them to avoid recommending together outings that overlap the host's plans.
+- Add direct schedule and calendar access on full trip links. Existing links, calendar identifiers and RSVP behavior are preserved.
+
 ## 0.2.1
 
 - Prepare Cloudflare deployments with the same installation settings, language packs, and activity catalogs used by Node and Docker.
