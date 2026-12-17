@@ -28,7 +28,9 @@ if (localeRoot) {
 }
 
 const wait = (ms) => new Promise((settled) => setTimeout(settled, ms));
-const date = (daysFromNow) => new Date(Date.now() + daysFromNow * 86_400_000).toISOString().slice(0, 10);
+const timeZone = 'Europe/Zurich';
+const today = new Intl.DateTimeFormat('sv-SE', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+const date = (daysFromNow) => new Date(Date.parse(today) + daysFromNow * 86_400_000).toISOString().slice(0, 10);
 const suffix = (locale) => locale === 'en' ? 'En' : `.${locale}`;
 const translations = (locales, names) => Object.fromEntries(locales.flatMap((locale) =>
   Object.entries(names).map(([field, value]) => [field + suffix(locale), text[locale][value]])));
@@ -69,7 +71,7 @@ async function verifyInstall(name, locales, { trips = true, stays = false, catal
       authoredContentPolicy: 'strict', preferenceScope: `linden-${name}`,
       ...(locales.some((locale) => packs[locale]) ? { packs: locales.filter((locale) => packs[locale]).map((locale) => ({ locale, packId: packs[locale].packId })) } : {}),
     },
-    defaults: { timeZone: 'Europe/Zurich', currency: 'CHF', units: 'metric', linkTtlDays: 14 },
+    defaults: { timeZone, currency: 'CHF', units: 'metric', linkTtlDays: 14 },
     privacy: { viewerAccess: 'read-only-capability', viewerIndexing: false, telemetry: false, allowExternalEmbeds: false, privateContentOffline: false },
     providers: { mode: 'manual', enabled: [] }, calendarUidNamespace: 'linden-room.invalid',
   };
@@ -100,7 +102,7 @@ async function verifyInstall(name, locales, { trips = true, stays = false, catal
       return response.json();
     };
     const tripRequest = {
-      action: 'create', kind: 'trip', start: date(sharedGuests ? 1 : 0), end: date(2), zone: 'Europe/Zurich',
+      action: 'create', kind: 'trip', start: date(sharedGuests ? 1 : 0), end: date(2), zone: timeZone,
       ...translations(locales, { title: 'trip', event: 'event' }),
     };
     const links = {};
@@ -161,7 +163,7 @@ async function verifyInstall(name, locales, { trips = true, stays = false, catal
     const color = await fetch(origin + '/ui/installation-theme.css');
     assert.match((await color.text()).toLowerCase(), /#bdddf0/);
     const stayRequest = {
-      action: 'create', kind: 'stay', start: date(0), end: date(2), zone: 'Europe/Zurich',
+      action: 'create', kind: 'stay', start: date(0), end: date(2), zone: timeZone,
       ...translations(locales, { title: 'stay', area: 'area', guest: 'guest' }),
     };
     let firstGuest;
@@ -171,7 +173,7 @@ async function verifyInstall(name, locales, { trips = true, stays = false, catal
         // Import one fictional stay and optionally issue two independently scoped membership links.
         const stay = {
           id: 'linden-weekend', title: localized('stay'), area: localized('area'), cityRegion: 'none',
-          timeZone: 'Europe/Zurich', startDate: date(-1), endDate: date(2), endStatus: 'unknown', availability: [],
+          timeZone, startDate: date(-1), endDate: date(2), endStatus: 'unknown', availability: [],
         };
         const names = sharedGuests ? [localized('guest'), Object.fromEntries(locales.map((tag) => [tag, 'Ivo']))] : [localized('guest')];
         for (const [index, displayName] of names.entries()) {
