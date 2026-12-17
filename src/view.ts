@@ -4,7 +4,7 @@ import { replyChoices } from './trip-collaboration.ts';
 import type { ReplyControl, TripReplyView } from './trip-collaboration.ts';
 import type { InstallationConfig } from './installation.ts';
 import { brandTitle, escapeHtml, languageSwitch, presentationAttributes } from './presentation.ts';
-import { brandHead, brandIcon as icon, brandIdentity, brandPicture } from './brand.ts';
+import { brandHead, brandIcon as icon, brandIdentity, invitationHref, shareScene } from './brand.ts';
 import type { IconName } from './brand.ts';
 import { localDate, zonedDateTime } from "./dates.ts";
 import type { Locale, PublicItem, TripLinks, TripSnapshot } from "./model.ts";
@@ -307,11 +307,6 @@ function hero(model: TripSnapshot, item: PublicItem | undefined, links: TripLink
       ${item ? `<noscript><a class="hero-jump" href="#day-${item.date}">${copy.viewDay}${icon("next")}</a></noscript>` : ''}` : '';
   return `<section class="next-region" aria-labelledby="next-label" id="next">
     ${heroPanel(model, item, day => `#day-${day}`, { replyAction, showStatus: !replies || Boolean(item?.flight) })}
-    <nav class="action-bar" aria-label="${copy.tripActions}">
-      <a href="#calendar-panel">${icon("calendar")}${interaction ? escapeHtml(interaction.calendarShort) : copy.calendar}</a>
-      <a href="#share-panel">${icon("share")}${copy.share}</a>
-      <a href="#download-panel">${icon("download")}${interaction ? escapeHtml(interaction.downloadShort) : copy.downloads}</a>
-    </nav>
     <p class="notice" data-network hidden></p>
     <p class="sr-only" role="status" data-global-message></p>
     <input hidden type="hidden" value="${escapeHtml(links.page)}" data-trip-url>
@@ -323,15 +318,20 @@ function availability(model: TripSnapshot, items: PublicItem[]): string {
   const copy = uiCopy(locale);
   const workItems = items.filter(item => item.kind === "remote_work" && item.end && item.date !== model.endDate && !items.some(other => other.date === item.date && ["flight", "departure"].includes(other.kind)));
   if (!model.freeDates.length && !workItems.length) return "";
+  const knownDates = new Set(items.map(item => item.date));
+  const freeDates = [...model.freeDates].sort().map(date => {
+    const time = `<time datetime="${date}"><span>${escapeHtml(dateLabel(date, locale, 'weekday'))}</span><strong>${escapeHtml(dateLabel(date, locale, 'short'))}</strong></time>`;
+    const label = escapeHtml(`${dayLabel(date, locale)} · ${copy.allDayFree}`);
+    return `<li>${knownDates.has(date) ? `<a href="#day-${date}" aria-label="${label}">${time}</a>` : `<span>${time}</span>`}</li>`;
+  });
   return `<section class="availability" id="availability" aria-labelledby="availability-heading">
     <div class="section-heading"><h2 id="availability-heading">${copy.availability}</h2></div>
-    ${model.freeDates.length ? `<h3>${copy.freeDays(model.freeDates.length)}</h3>
-      <ul class="free-dates">${model.freeDates.map(date => `<li><a href="#day-${date}"><time datetime="${date}">${escapeHtml(dateLabel(date, locale, "short"))}</time><span class="sr-only"> · ${copy.allDayFree}</span></a></li>`).join("")}</ul>` : ""}
-    ${workItems.length ? `<div class="work-windows"><p>${copy.evenings}</p><ul>${workItems.map(item => `<li><strong>${escapeHtml(dateLabel(item.date, locale, "short"))}</strong> · ${inlineText(copy.fromTime(timeLabel(item.end!, model.timeZone, locale)), locale)}</li>`).join("")}</ul></div>` : ""}
+    ${freeDates.length ? `<div class="availability-free"><h3>${icon('free')}${copy.freeDays(freeDates.length)}</h3><ul class="free-dates">${freeDates.join('')}</ul></div>` : ''}
+    ${workItems.length ? `<div class="work-windows"><h3>${icon('clock')}${copy.evenings}</h3><ul>${workItems.map(item => `<li><a href="#day-${item.date}"><time datetime="${item.date}">${escapeHtml(dateLabel(item.date, locale, 'short'))}</time><span>${inlineText(copy.fromTime(timeLabel(item.end!, model.timeZone, locale)), locale)}</span>${icon('next')}</a></li>`).join('')}</ul></div>` : ''}
   </section>`;
 }
 
-function itinerary(model: TripSnapshot, items: PublicItem[], next: PublicItem | undefined, replies?: TripReplyView, overview = false): string {
+function itinerary(model: TripSnapshot, items: PublicItem[], next: PublicItem | undefined, replies?: TripReplyView, overview = false, showCalendar = false): string {
   const copy = uiCopy(model.locale);
   const groups = Map.groupBy(items, item => item.date);
   const dates = [...groups.keys()].sort();
@@ -344,7 +344,10 @@ function itinerary(model: TripSnapshot, items: PublicItem[], next: PublicItem | 
   }
   return `<section class="itinerary" id="itinerary" aria-labelledby="itinerary-heading" tabindex="-1">
     <div class="section-heading schedule-header"><h2 id="itinerary-heading">${copy.schedule}</h2>
-      ${replies ? `<button type="button" id="refresh-button" class="tool-button scoped-refresh" data-refresh data-js-only hidden>${icon('refresh')}${copy.refresh}</button>` : ''}</div>
+      ${showCalendar || replies ? `<div class="itinerary-actions">
+        ${showCalendar ? `<a href="#calendar-panel">${icon('calendar')}${copy.calendar}</a>` : ''}
+        ${replies ? `<button type="button" id="refresh-button" class="tool-button scoped-refresh" data-refresh data-js-only hidden>${icon('refresh')}${copy.refresh}</button>` : ''}
+      </div>` : ''}</div>
     ${showScheduleNote ? `<p class="section-note"${replies ? ` lang="${interactionLocale(model.locale)}"` : ''}>${replies ? escapeHtml(interactionCopy(model.locale).sharedScheduleDetail) : copy.scheduleDetail}</p>` : zone ? `<p class="section-note">${copy.localDate} · ${inlineText(zone, model.locale)}</p>` : ''}
     ${dates.length > 1 ? `<details class="date-picker" id="date-picker"><summary>${icon("calendar")}${copy.jump}${icon("chevron")}</summary>
       <ul class="date-list">${dates.map(date => `<li><a href="#day-${date}">${escapeHtml(dateLabel(date, model.locale, "short"))}</a></li>`).join("")}</ul></details>` : ""}
@@ -358,7 +361,7 @@ function itinerary(model: TripSnapshot, items: PublicItem[], next: PublicItem | 
         <ol class="timeline">${dayItems.map(item => timelineItem(item, model, replies)).join("")}</ol>
       </details>`;
     }).join("")}</div>
-    ${dates.length ? "" : `<p>${copy.noSchedule}</p>`}
+    ${dates.length || model.optional.length ? "" : `<p>${copy.noSchedule}</p>`}
   </section>`;
 }
 
@@ -420,7 +423,7 @@ function copyControl(id: string, url: string, label: string, copy: UiCopy): stri
 
 function tools(model: TripSnapshot, links: TripLinks, installation?: InstallationConfig, hasPlans = true): string {
   const copy = uiCopy(model.locale);
-  const shareUrl = links.stayPage ?? `/invite/trip?lang=${encodeURIComponent(model.locale)}#${links.page.slice(1)}`;
+  const shareUrl = invitationHref(links.stayPage ? 'guest' : 'trips', links.stayPage ?? links.page, model.locale);
   const guide = guideCopy(model.locale);
   return `<section class="trip-tools" aria-label="${copy.tripActions}">
     ${hasPlans ? `<details class="tool-panel" id="calendar-panel">
@@ -452,7 +455,7 @@ function tools(model: TripSnapshot, links: TripLinks, installation?: Installatio
       <div class="tool-content">
         <p>${copy.shareDetail}</p>
         <div class="tool-actions">
-          <button type="button" class="tool-button" data-share-link${links.stayPage ? '' : ` data-invitation-url="${safeLink(shareUrl)}"`} hidden>${copy.shareNative}</button>
+          <button type="button" class="tool-button" data-share-link data-invitation-url="${safeLink(shareUrl)}" hidden>${copy.shareNative}</button>
           ${copyControl("share-link", shareUrl, copy.copyLink, copy)}
           <noscript><p>${copy.shareManual}</p></noscript>
         </div>
@@ -557,11 +560,6 @@ function tripOverview(model: TripSnapshot, items: PublicItem[], next: PublicItem
   const optional = optionalTrip(model, installation);
   const hasPlans = Boolean(items.length || optional);
   return `<div class="overview-content">
-    ${hasPlans ? `<nav class="overview-actions" aria-label="${copy.tripActions}">
-      <a class="control overview-primary" href="${items.length ? '#itinerary' : '#optional'}">${icon('plan')}${items.length ? copy.schedule : installation ? copy.alternateHeading : copy.optionalHeading}</a>
-      ${timeTogether ? `<a class="control" href="#availability">${icon('free')}${copy.availability}</a>` : ''}
-      <a class="control" href="#calendar-panel">${icon('calendar')}${copy.calendar}</a>
-    </nav>` : ''}
     <p class="notice" data-network hidden></p><p class="sr-only" role="status" data-global-message></p>
     ${next ? `<a class="overview-next" href="#day-${next.date}">
       <span><span class="overview-next-label">${copy.next}</span>
@@ -570,7 +568,7 @@ function tripOverview(model: TripSnapshot, items: PublicItem[], next: PublicItem
       ${icon('next')}</a>` : ''}
     <div class="layout"><div class="primary">
       ${timeTogether}
-      ${itinerary(model, items, next, undefined, true)}
+      ${itinerary(model, items, next, undefined, true, hasPlans)}
       ${optional}
     </div><div class="secondary">
       ${model.weather.length || [...items, ...model.optional].some(item => item.flight) ? conditions(model, links) : ''}
@@ -585,24 +583,20 @@ export function renderTrip(model: TripSnapshot, links: TripLinks, origin?: strin
   const overview = model.focus === 'availability' && !links.stayPage && !replies;
   const next = model.phase === "after" ? undefined : nextItem(model, overview ? items.filter(item => item.kind !== 'remote_work' && item.kind !== 'availability') : items);
   const tripDate = (date: string) => dateLabel(date, model.locale, "short");
-  const art = model.phase === 'after' ? 'recap' : !installation && /Portland/iu.test(model.title) ? 'portland' : 'waypoint';
+  const art = shareScene('trips', 'shared-cover-scene', installation);
   const body = `<main class="frame main-content${overview ? ' trip-overview' : ''}">
     ${links.stayPage ? `<a class="control" href="${safeLink(languageUrl(`${links.stayPage}/plan`, model.locale))}">${copy.backToStay}</a>` : ""}
-    <div class="trip-heading brand-heading" id="trip-heading"><div class="brand-heading-copy">
+    <div class="trip-heading shared-cover${replies ? ' shared-cover-stop' : ''}" id="trip-heading">${art}<div class="shared-cover-copy">
       <h1>${inlineText(model.title, model.locale, model.textLanguages?.title)}</h1>
-      <p class="trip-dates" aria-label="${copy.travelDates}"><span><time datetime="${model.startDate}">${escapeHtml(tripDate(model.startDate))}</time>${model.startDate === model.endDate ? '' : ` – <time datetime="${model.endDate}">${escapeHtml(tripDate(model.endDate))}</time>`}</span>${model.nights ? `<span class="nights">${copy.nights(model.nights)}</span>` : ""}</p>
+      <p class="trip-dates"><span class="trip-date-range">${icon('calendar')}<span><span class="sr-only">${copy.travelDates} </span><time datetime="${model.startDate}">${escapeHtml(tripDate(model.startDate))}</time>${model.startDate === model.endDate ? '' : ` – <time datetime="${model.endDate}">${escapeHtml(tripDate(model.endDate))}</time>`}</span></span>${model.nights ? `<span class="nights">${copy.nights(model.nights)}</span>` : ''}</p>
       ${model.greeting && !overview ? `<p class="recipient">${inlineText(model.greeting, model.locale, model.textLanguages?.greeting)}</p>` : ""}
-    </div>${installation?.brand.artwork === false ? '' : brandPicture(art)}</div>
+    </div></div>
     ${overview ? tripOverview(model, items, next, links, installation) : `<div class="layout">
       <div class="primary">
         ${hero(model, next, links, replies)}
-        ${replies ? '' : `<nav class="trip-shortcuts" aria-label="${copy.tripActions}">
-          <a href="#itinerary">${icon('plan')}${copy.schedule}</a>
-          ${model.optional.length && model.optionalDate ? `<a href="#optional">${icon('map')}${installation ? copy.alternateHeading : copy.optionalHeading}</a>` : ''}
-        </nav>`}
         ${availability(model, items)}
+        ${itinerary(model, items, next, replies, false, Boolean(items.length || model.optional.length))}
         ${optionalTrip(model, installation)}
-        ${itinerary(model, items, next, replies)}
       </div>
       <div class="secondary">${!replies || model.weather.length || items.some(item => item.flight) ? conditions(model, links, Boolean(replies)) : ''}${tools(model, links, installation)}</div>
     </div>`}

@@ -1,10 +1,60 @@
-.invite-page { padding-block: clamp(1rem, 4vw, 2.5rem); }
-.invite-panel { max-inline-size: 38rem; margin-inline: auto; background: var(--paper); border: 1px solid var(--line); border-radius: 1rem; overflow: hidden; }
-.invite-panel > img { display: block; inline-size: 100%; height: auto; object-fit: cover; }
-.invite-content { display: grid; gap: .9rem; padding: clamp(1.125rem, 5vw, 2rem); }
-.invite-content h1 { margin: 0; }
-.invite-content p { margin: 0; color: var(--muted); }
-.invite-action { min-block-size: 3rem; justify-content: center; background: var(--hero); color: var(--hero-ink); text-decoration: none; }
+.invite-shell:has(.invite-stage-illustrated) { background: #17241d; color-scheme: dark; }
+.invite-stage {
+  position: relative; isolation: isolate; overflow: clip;
+  display: grid; grid-template-rows: auto 1fr; align-items: end;
+  max-inline-size: 52rem; min-block-size: 28rem; margin-inline: auto;
+  padding-inline: max(1.25rem, env(safe-area-inset-left)) max(1.25rem, env(safe-area-inset-right));
+  padding-block: max(.65rem, env(safe-area-inset-top)) max(1.5rem, env(safe-area-inset-bottom));
+  background: var(--bg); color: var(--ink);
+}
+[dir="rtl"] .invite-stage { padding-inline: max(1.25rem, env(safe-area-inset-right)) max(1.25rem, env(safe-area-inset-left)); }
+.invite-stage-illustrated {
+  --bg: #17241d; --paper: #24372b; --ink: #fbf5e8; --muted: #e0e7d8;
+  --line: #7c8a7f; --wash: #415649; --green: #f5dec1; --focus: #ffd49d; --brand-leaf: #efba7e;
+  min-block-size: max(30rem, 100svh);
+}
+.invite-stage ::selection { color: #17241d; background: #f5dec1; }
+.invite-scene, .invite-scene::after { position: absolute; inset: 0; z-index: -1; }
+.invite-scene img { display: block; inline-size: 100%; block-size: 100%; object-fit: cover; object-position: center 48%; }
+.invite-scene::after {
+  content: ''; z-index: 0;
+  background: linear-gradient(180deg, #111e18ec 0%, #111e1840 19%, transparent 31%, transparent 45%, #17241da6 66%, #17241d 88%);
+}
+.invite-masthead { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem; align-items: center; min-block-size: 2.75rem; }
+.invite-masthead .brand-name { max-inline-size: 15em; }
+.invite-stage-illustrated .lang-switch { background: #17241d; }
+.invite-content { display: grid; gap: .65rem; align-content: end; max-inline-size: 32rem; padding-block-start: 3.25rem; }
+.invite-stage-illustrated .invite-content { padding-block-start: 10rem; }
+.invite-content h1 { font-size: clamp(2.25rem, 9vw, 3.75rem); line-height: 1.06; letter-spacing: -.035em; text-wrap: balance; }
+[dir="rtl"] .invite-content h1 { line-height: 1.24; letter-spacing: normal; }
+.invite-content p { color: var(--muted); max-inline-size: 32ch; }
+.invite-action {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: .65rem;
+  min-block-size: 3.35rem; padding-inline: .95rem; margin-block-start: .45rem;
+  text-align: start; background: var(--hero); border-color: transparent; color: var(--hero-ink);
+  touch-action: manipulation;
+}
+.invite-stage-illustrated .invite-action { background: #f2c88e; color: #17241d; }
+.invite-stage-illustrated .invite-action:is(:hover, :active) { background: #ffe0b2; color: #17241d; }
+.invite-error { display: flex; align-items: flex-start; gap: .55rem; padding-block: .75rem; }
+.invite-error svg { margin-block-start: .15em; }
+@media (min-width: 52rem) {
+  .invite-shell { padding-block: 1.5rem; }
+  .invite-stage { border-radius: var(--radius); padding: 1.25rem 2rem 2rem; }
+  .invite-stage-illustrated { min-block-size: clamp(33rem, 84svh, 47rem); }
+  .invite-scene img { object-position: center 44%; }
+  .invite-action { inline-size: min(100%, 25rem); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .invite-scene img { animation: open-threshold 550ms cubic-bezier(.2, .8, .3, 1) both; }
+  .invite-action { transition: background-color 150ms ease, scale 150ms ease; }
+  .invite-action:active { scale: .987; }
+  @keyframes open-threshold { from { scale: 1.025; } to { scale: 1; } }
+}
+@media (forced-colors: active) {
+  .invite-scene { display: none; }
+  .invite-action { border-color: LinkText; }
+}
 .trip-response { margin-block-start: .65rem; border-block-start: 1px solid var(--line); padding-block: .15rem; }
 .trip-response summary { display: flex; align-items: center; gap: .45rem; min-block-size: 2.75rem; font-weight: 680; cursor: pointer; }
 .trip-response > summary svg:last-child { margin-inline-start: auto; }

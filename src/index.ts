@@ -280,7 +280,7 @@ async function route(request: Request, env: Env, installation: InstallationConfi
     if (!asset.ok && asset.status !== 304) return unavailable();
     const assetHeaders = new Headers(asset.headers);
     for (const [key, value] of Object.entries(security)) assetHeaders.set(key, value);
-    const versioned = url.pathname.startsWith('/ui/brand/art-v1/') || /^\/ui\/brand\/(?:trip|stay)-invite-v1\.jpg$/.test(url.pathname);
+    const versioned = url.pathname.startsWith('/ui/brand/art-v1/') || /^\/ui\/brand\/(?:trip|stay)-invite-v[12]\.jpg$/.test(url.pathname);
     assetHeaders.set('Cache-Control', versioned ? 'public, max-age=31536000, immutable' : 'public, max-age=3600');
     return new Response(asset.body, { status: asset.status, headers: assetHeaders });
   }

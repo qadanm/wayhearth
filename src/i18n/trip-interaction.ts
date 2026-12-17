@@ -2,9 +2,9 @@ import { runtimePack } from './runtime.ts';
 
 export const tripInteraction = {
   en: {
-    inviteTitle: 'Trip invitation', stayInviteTitle: 'Guest guide', inviteSummary: 'Open the shared plan and see the latest details.',
-    stayInviteSummary: 'Open the private guide for your stay.', inviteArt: 'A stone arch opening to a sunlit path by a lake',
-    stayInviteArt: 'An open wooden door looking onto a sunlit courtyard',
+    inviteTitle: 'Trip invitation', stayInviteTitle: 'Guest guide', inviteSummary: 'The itinerary, key times, and any changes to the plan.',
+    stayInviteSummary: 'Your arrival plan and the details you’ll need during your stay.', inviteArt: 'A trail winding past a lake and mountain ridges',
+    stayInviteArt: 'An open wooden door with a lantern glowing inside',
     friends: 'Friends', enableScript: 'Enable JavaScript to open this invitation.', openTrip: 'Open trip plan', openStay: 'Open guest guide', incomplete: 'This invitation is incomplete. Ask the sender for the full link.',
     shareStop: 'Share a stop', tripPlan: 'Open trip', stops: 'Stops', stopName: 'Stop name', schedule: 'Plan',
     sharedScheduleDetail: 'These are the plans shared for this stop.', calendarShort: 'Calendar', downloadShort: 'Files', createStop: 'Add a stop', editStop: 'Edit stop', saveStop: 'Save stop', stopItems: 'Itinerary entries',

@@ -6,7 +6,7 @@ import { localDate, nextDate, zonedDateTime } from '../dates.ts';
 import { installationCurrency, runtimePack } from '../i18n/runtime.ts';
 import type { InstallationConfig } from '../installation.ts';
 import { brandTitle, languageSwitch, presentationAttributes } from '../presentation.ts';
-import { brandHead, brandIcon, brandIdentity, brandPicture } from '../brand.ts';
+import { brandHead, brandIcon, brandIdentity, brandPicture, shareScene } from '../brand.ts';
 import type { IconName } from '../brand.ts';
 import { clockParts, displayDirection, displayLocale, isolateMixedText, localDateLabel, mixedRuns, moneyLabel } from '../i18n/format.ts';
 import type { Locale, PublicItem, TripSnapshot } from '../model.ts';
@@ -189,8 +189,6 @@ function today(model: StaySnapshot, links: StayLinks, copy: Copy, installation?:
     navLink(links.plan, copy.viewPlan, locale, 'guest-hero-link', `#stay-plan-${lead.id}`)) : travelPrimary || todayPanel(e(action), `
     ${phase === 'departure' ? `<p>${departureLabel(model, copy)}</p>` : ''}<p>${e(phase === 'departure' && model.endStatus === 'confirmed' ? copy.departureSetDetail : detail)}</p>`,
   navLink(local ? links.explore : links.plan, local ? copy.findIdeas : copy.viewPlan, locale, 'guest-hero-link'), phase === 'departure' ? 'travel' : 'plan');
-  const regionalArt = !installation && model.services.laMetro;
-  const art = phase === 'after' ? 'recap' : phase === 'before' || phase === 'arrival' || phase === 'away' ? 'waypoint' : regionalArt ? 'socal' : 'welcome';
   const hostWindow = model.availability.find(entry => entry.date === model.today);
   const guideLabels = guideCopy(locale);
   const busy = model.hostBusy.filter(block => localDate(block.start, model.timeZone) <= model.today && localDate(Date.parse(block.end) - 1, model.timeZone) >= model.today);
@@ -199,8 +197,11 @@ function today(model: StaySnapshot, links: StayLinks, copy: Copy, installation?:
   const headingDetail = phase === 'away' ? trip?.title ?? copy.travelDetail : phase === 'return' && spotlight ? copy.returnDetail
     : phase === 'arrival' && travelPrimary ? copy.arrivalDetail : copy.welcome(model.displayName);
   const area = phase === 'away' ? '' : model.area;
-  return `<div class="guest-heading guest-today-heading brand-heading"><div class="brand-heading-copy"><h1>${inlineText(model.title || copy.title, locale, model.textLanguages?.title)}</h1><p class="guest-date">${dateTime(model.today, locale)}${area ? ` <span class="guest-date-divider" aria-hidden="true">·</span> <span>${inlineText(area, locale, model.textLanguages?.area)}</span>` : ''}</p>
-    <p>${mixed(headingDetail, locale)}</p></div>${installation?.brand.artwork === false ? '' : brandPicture(art)}</div>
+  const arrivalDate = phase === 'before' || phase === 'arrival';
+  const leadDate = arrivalDate ? model.startDate : model.today;
+  const cover = shareScene(phase === 'away' ? 'trips' : 'guest', 'shared-cover-scene', installation);
+  return `<div class="guest-heading guest-today-heading shared-cover">${cover}<div class="shared-cover-copy"><h1>${inlineText(model.title || copy.title, locale, model.textLanguages?.title)}</h1><p class="guest-date">${icon(arrivalDate ? 'luggage' : 'calendar')}<span>${arrivalDate ? `${e(uiCopy(locale).arrival)} · ` : ''}${dateTime(leadDate, locale)}</span>${area ? `<span class="guest-date-area">${inlineText(area, locale, model.textLanguages?.area)}</span>` : ''}</p>
+    <p>${mixed(headingDetail, locale)}</p></div></div>
     <div class="guest-today-layout guest-today-stack"><div class="guest-today-main">
       <div data-guest-today-fallback${spotlight ? ' hidden' : ''}>${primary}</div>
       ${!hostWindow && !busy.length && phase !== 'after' && (model.availability.length || model.hostBusy.length) ? navLink(links.plan, copy.hostAvailability, locale, 'guest-text-link', '#guest-availability-title') : ''}
@@ -397,7 +398,7 @@ function home(model: StaySnapshot, links: StayLinks, copy: Copy, installation?: 
   const departure = findSection('checkout', 'departure');
   const emergency = findSection('emergencyAndExit', 'emergency');
   const hasUsEmergency = model.services.usEmergency;
-  return `<div class="guest-heading guest-home-heading brand-heading"><div class="brand-heading-copy"><h1>${copy.homeHeading}</h1><p>${inlineText(model.area || copy.homeDetail, model.locale, model.textLanguages?.area)}</p></div>${installation?.brand.artwork === false ? '' : brandPicture('welcome')}</div>
+  return `<div class="guest-heading guest-home-heading shared-cover">${shareScene('guest', 'shared-cover-scene', installation)}<div class="shared-cover-copy"><h1>${copy.homeHeading}</h1><p>${inlineText(model.area || copy.homeDetail, model.locale, model.textLanguages?.area)}</p></div></div>
     <nav class="guest-home-index" aria-label="${e(copy.confirmedHome)}">${published.map(({ row, section }) => `<a href="#guest-home-${row.id}">${icon(row.glyph)}${e(section?.title ?? row.title)}</a>`).join('')}${emergency || hasUsEmergency ? `<a href="#guest-home-emergency">${icon('message')}${e(copy.emergency)}</a>` : ''}</nav>
     <div class="guest-guide" aria-label="${copy.confirmedHome}">${primaryRows}
     ${sections.filter(section => !consumed.has(section.key)).map(section => `<section class="guest-guide-row"><span class="guest-guide-icon">${icon('home')}</span><div><h2>${e(section.title)}</h2>${sectionHtml(section)}</div></section>`).join('')}
