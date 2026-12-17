@@ -20,29 +20,36 @@
   <main id="main" class="frame">
     <div class="docs-heading">
       <h1>Run Wayhearth</h1>
-      <p>Set up the organizer on your computer. When you’re ready, share a trip or guest guide from an HTTPS address you control.</p>
+      <p>Run the organizer on Cloudflare Workers, Node, or Docker. Configure Trips and Stays, then share what each recipient needs from your own installation.</p>
     </div>
     <div class="docs-body">
       <nav aria-label="In this guide">
-        <a href="#self-host">First start</a>
+        <a href="#cloudflare">Cloudflare Workers</a>
+        <a href="#self-host">Node and Docker</a>
         <a href="#configure">Configure your installation</a>
         <a href="#share">Share a recipient link</a>
         <a href="#backup">Back up and restore</a>
         <a href="#integrate">Read a trip from code</a>
       </nav>
       <article>
+        <section id="cloudflare">
+          <h2>Cloudflare Workers</h2>
+          <p>Deploy the organizer and all guest views on Workers with D1. Wayhearth prepares the Worker configuration from the same installation settings used on Node and Docker. Add a custom domain or use your Worker’s address.</p>
+          <p><a href="https://github.com/qadanm/wayhearth/tree/main/deploy/worker">Read the Cloudflare setup and upgrade guide</a></p>
+        </section>
         <section id="self-host">
-          <h2>First start</h2>
+          <h2>Node and Docker</h2>
           <p>Use Node 24.22 or later in the Node 24 release line. Run these commands from the repository root.</p>
           <pre><code>npm ci
 npm run build:exports
 npm run wayhearth -- init-owner
 npm start</code></pre>
           <p>Open <a href="http://127.0.0.1:8787/owner">the local organizer</a> and enter the key in <code>~/.local/share/wayhearth/owner.key</code>. Keep that file private. Set <code>WAYHEARTH_DATA_DIR</code> before setup to move the key and database to a different private directory.</p>
+          <p><a href="https://github.com/qadanm/wayhearth/blob/main/SELF-HOSTING.md">See Docker setup and persistent storage</a></p>
         </section>
         <section id="configure">
           <h2>Configure your installation</h2>
-          <p>Start with one of the installation JSON files in <code>examples/</code>. Choose Trips, Stays, or both. Set <code>WAYHEARTH_CONFIG</code> to its path before starting the server.</p>
+          <p>Start with one of the installation JSON files in <code>examples/</code>. Choose Trips, Stays, or both. Pass the file to the Cloudflare preparation command or set <code>WAYHEARTH_CONFIG</code> before starting Node.</p>
           <pre><code>WAYHEARTH_CONFIG=./examples/config-trips-only.json npm start</code></pre>
           <p>Manual mode works without external service credentials.</p>
           <h3>Add an installed language</h3>
@@ -54,11 +61,11 @@ npm start</code></pre>
           <h2>Share a recipient link</h2>
           <p>To invite friends to one part of a trip, open the trip, add a stop, and select the plans for that stop. Choose who can see it and open the link preview. For an itinerary across the entire trip, open <strong>Trip settings and full-trip links</strong> in the organizer.</p>
           <p>Check the preview before setting an expiration and creating the link. Anyone with the link can open that view until it expires or you revoke it. When the time changes, publish the update from the trip. The same link opens the updated plan.</p>
-          <p>For access outside your computer, configure your HTTPS reverse proxy and set <code>WAYHEARTH_ORIGIN</code> to the exact HTTPS origin. Preserve the incoming <code>Host</code> header and keep complete recipient URLs out of access logs.</p>
+          <p>On Cloudflare, use the HTTPS address of your Worker. On Node or Docker, configure an HTTPS reverse proxy that preserves the incoming <code>Host</code> header and set <code>WAYHEARTH_ORIGIN</code> to that origin. Keep complete recipient URLs out of request logs.</p>
         </section>
         <section id="backup">
           <h2>Back up and restore</h2>
-          <p>Before upgrading, create a backup in a private directory. Restore it to a new file in a separate installation, then verify you can open that copy and check its link state before switching an active installation over.</p>
+          <p>Before upgrading, save a private backup for your deployment. On Cloudflare, use <a href="https://developers.cloudflare.com/d1/reference/time-travel/">D1 Time Travel</a> or export the database. On Node or Docker, use the Wayhearth backup command below. Restore it to a new file in a separate installation, then verify you can open that copy and check its link state before switching an active installation over.</p>
           <pre><code>npm run wayhearth -- backup "$BACKUP_PATH"
 npm run wayhearth -- restore "$BACKUP_PATH" "$RESTORE_PATH"</code></pre>
         </section>

@@ -6,7 +6,11 @@ Wayhearth is a self-hosted planner for trips and overnight guests. Put the itine
 
 [![Wayhearth poster](site/assets/social-card.jpg)](https://qadanm.github.io/wayhearth/)
 
-## Run a fictional trip locally
+## Install Wayhearth
+
+[Deploy on Cloudflare](deploy/worker/README.md) for Workers and D1, or [run with Node or Docker](SELF-HOSTING.md) for SQLite on your own machine or server. Both run the organizer, Trips, Stays, guest replies, and exports using the same installation settings.
+
+### Try a fictional trip locally
 
 Use Node 24.22 or later in the Node 24 release line.
 

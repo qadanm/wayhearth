@@ -1,6 +1,6 @@
 # Organizer
 
-The Node server provides a single-owner organizer at `/owner`. See [Self-hosting](SELF-HOSTING.md) for the local provisioning command and key file. Keep that file outside the checkout and open it locally when signing in. An issued link grants its assigned itinerary or guide. Stop invitations also let their recipients send replies and time proposals to the organizer.
+The organizer is at `/owner` on [Node, Docker](SELF-HOSTING.md), and [Cloudflare](https://github.com/qadanm/wayhearth/tree/main/deploy/worker). Sign in with the key for your installation. Keep the key file outside the checkout and open it locally when signing in. An issued link grants its assigned itinerary or guide. Stop invitations also let their recipients send replies and time proposals to the organizer.
 
 ## Create a plan or a welcome guide
 

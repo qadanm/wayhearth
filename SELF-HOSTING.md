@@ -1,6 +1,6 @@
-# Run Wayhearth on your own server
+# Run Wayhearth with Node or Docker
 
-The native server uses Node 24.22.0 or newer in the Node 24 release line and its bundled SQLite. The Docker image uses Node 24.22.3. The same viewer and SQL migrations also run in the Cloudflare Worker. Manual mode uses no provider credentials or vendor requests.
+The native server uses Node 24.22.0 or newer in the Node 24 release line and its bundled SQLite. The Docker image uses Node 24.22.3. For a Workers and D1 installation, follow [Deploy on Cloudflare](https://github.com/qadanm/wayhearth/tree/main/deploy/worker). Manual mode uses no provider credentials or vendor requests.
 
 ## First start on a laptop
 
@@ -17,14 +17,14 @@ Leaving the owner key absent keeps the owner page disabled. If the key is lost, 
 
 ## Install a published release
 
-Download the runtime tarball, the optional viewer SDK tarball, and `SHA256SUMS` from [GitHub Releases](https://github.com/qadanm/wayhearth/releases). Verify the selected tarballs against the checksums before installing. For v0.2.0, run this in a dedicated directory containing the downloaded files.
+Download the runtime tarball, the optional viewer SDK tarball, and `SHA256SUMS` from [GitHub Releases](https://github.com/qadanm/wayhearth/releases). Verify the selected tarballs against the checksums before installing. For v0.2.1, run this in a dedicated directory containing the downloaded files.
 
 ```sh
 shasum -a 256 -c --ignore-missing SHA256SUMS
 npm init -y
-npm install --ignore-scripts --save-exact ./qadanm-wayhearth-runtime-0.2.0.tgz
+npm install --ignore-scripts --save-exact ./qadanm-wayhearth-runtime-0.2.1.tgz
 # Install the SDK if the project also reads scoped itineraries from code.
-npm install --ignore-scripts --save-exact ./qadanm-wayhearth-0.2.0.tgz
+npm install --ignore-scripts --save-exact ./qadanm-wayhearth-0.2.1.tgz
 ```
 
 Keep the downloaded archives and lockfile together so `npm ci --ignore-scripts` can repeat the installation. Set `WAYHEARTH_DATA_DIR` to a private persistent directory and set any installation configuration and locale or catalog paths. Run `npx --no-install wayhearth init-owner` and `npx --no-install wayhearth-server` from the consumer project.

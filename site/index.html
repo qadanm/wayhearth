@@ -33,7 +33,7 @@
         <div class="hero-copy">
           <h1>Make every arrival <em>feel at home.</em></h1>
           <p>Plan a trip or put together a guest guide. Share the details in one link.</p>
-          <div class="actions"><a class="primary" href="./demo.html">Try the demo <svg class="forward-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></a><a href="./docs.html#self-host">Self-host</a><a href="./docs.html#integrate">Integrate</a></div>
+          <div class="actions"><a class="primary" href="./demo.html">Try the demo <svg class="forward-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></a><a href="./docs.html">Setup guide</a><a href="./docs.html#integrate">Integrate</a></div>
         </div>
       </div>
     </section>
@@ -41,12 +41,18 @@
       <div><h2>Trips</h2><p>Share the itinerary with travelers. Give family or friends the dates that concern them. Keep optional plans in a separate calendar.</p><a class="section-link" href="./demo.html#traveler">Open the traveler view</a></div>
       <div><h2>Stays</h2><p>Give guests the day’s plan, nearby ideas and the practical details they need. Reuse your guide for the next visit.</p><a class="section-link" href="./demo.html#guest">Open the guest view</a></div>
     </section>
-    <section id="self-host" class="frame guide">
-      <div><h2>Run it yourself</h2><p>Install locally with Node 24 and SQLite. Set up an owner key, try it on your computer, then configure your own HTTPS origin when you’re ready to share.</p><p>The core needs no provider keys.</p><a class="section-link" href="./docs.html#self-host">Read the setup guide</a></div>
-      <div><p>From the repository root:</p><pre><code>npm ci
-npm run build:exports
-npm run wayhearth -- init-owner
-npm start</code></pre><p>Open <code>http://127.0.0.1:8787/owner</code>. The startup key is in your private data directory.</p></div>
+    <section id="self-host" class="frame guide install-guide">
+      <div><h2>Run Wayhearth</h2><p>Choose where to host the organizer, Trips, and Stays. Use the same installation settings to choose your modules and make the app yours.</p></div>
+      <article>
+        <h3>Cloudflare Workers</h3>
+        <p>Deploy with D1 and use a Cloudflare address or your own hostname.</p>
+        <a class="section-link" href="./docs.html#cloudflare">Set up on Cloudflare</a>
+      </article>
+      <article>
+        <h3>Node and Docker</h3>
+        <p>Run with SQLite on your computer or on a server you manage.</p>
+        <a class="section-link" href="./docs.html#self-host">Set up Node or Docker</a>
+      </article>
     </section>
     <section id="integrate" class="frame guide">
       <div><h2>Integrate a shared view</h2><p>Use the viewer SDK from GitHub Releases to open a scoped itinerary or build calendar links. Each link carries its recipient’s access.</p><a class="section-link" href="./docs.html#integrate">Read the SDK example</a></div>

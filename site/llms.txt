@@ -4,7 +4,9 @@
 
 ## Start here
 
-- [Setup guide](https://qadanm.github.io/wayhearth/docs.html): Node and SQLite quick start plus SDK example.
+- [Setup guide](https://qadanm.github.io/wayhearth/docs.html): Cloudflare, Node and Docker installation paths plus SDK example.
+- [Cloudflare deployment](https://github.com/qadanm/wayhearth/tree/main/deploy/worker): deploy and upgrade the full app with Workers, D1 and the Wayhearth configuration command.
+- [Node and Docker](https://github.com/qadanm/wayhearth/blob/main/SELF-HOSTING.md): SQLite installation, persistence and backup.
 - [Synthetic demo](https://qadanm.github.io/wayhearth/demo.html): fictional traveler, friend and guest views.
 - [Agent guide](https://github.com/qadanm/wayhearth/blob/main/AGENTS.md): source map, local build and tests.
 - [Agent API](https://github.com/qadanm/wayhearth/blob/main/docs/AGENT-API.md): scoped reads and reviewed writes.

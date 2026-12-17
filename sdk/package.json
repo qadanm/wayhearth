@@ -1,6 +1,6 @@
 {
   "name": "@qadanm/wayhearth",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "type": "module",
   "description": "Read-only viewer client for Wayhearth trips and stays",
   "license": "MIT",
