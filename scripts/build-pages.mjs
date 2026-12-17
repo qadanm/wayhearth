@@ -36,9 +36,16 @@ const linkAttributes = /\b(href|src|srcset)="([^"]+)"/giu;
 const styleLinks = /url\(["']?([^)"']+)["']?\)/giu;
 const hasCapability = /https?:\/\/[^\s"'<>]+\/[A-Za-z0-9_-]{32}(?:[\s/?"'<#]|$)/u;
 
+const externalLinks = new Set([
+  'http://127.0.0.1:8787/owner',
+  'https://github.com/qadanm/wayhearth',
+  'https://github.com/qadanm/wayhearth/tree/main/deploy/worker',
+  'https://github.com/qadanm/wayhearth/blob/main/SELF-HOSTING.md',
+  'https://developers.cloudflare.com/d1/reference/time-travel/',
+]);
+
 function checkPath(file, value, kind) {
-  if (kind === 'href' && value === 'http://127.0.0.1:8787/owner') return;
-  if (kind === 'href' && value === 'https://github.com/qadanm/wayhearth') return;
+  if (kind === 'href' && externalLinks.has(value)) return;
   const parsed = new URL(value, new URL(file, projectBase));
   if (parsed.origin !== projectBase.origin || !parsed.pathname.startsWith(projectBase.pathname) ||
       value.startsWith('/') || /^[a-z][a-z0-9+.-]*:/iu.test(value)) {
@@ -54,7 +61,7 @@ function checkPath(file, value, kind) {
 }
 
 for (const [file, data] of files) {
-  if (!/\.(?:html|css|js)$/.test(file)) continue;
+  if (!/\.(?:html|css|js|txt)$/.test(file)) continue;
   const text = data.toString();
   if (hasCapability.test(text) || /(?:-----BEGIN [A-Z ]*PRIVATE KEY-----|\bgithub_pat_[A-Za-z0-9_]{40,}\b)/u.test(text)) {
     throw new Error(`Private-data-shaped content found in ${file}.`);

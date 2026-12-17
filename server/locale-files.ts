@@ -35,11 +35,15 @@ export async function loadInstallationFiles(raw: string | undefined, directory =
     }
   }
   const catalogDirectory = process.env.WAYHEARTH_CATALOGS;
-  const activities = installationCatalogMap(await Promise.all((installation.catalogs ?? []).map(async (id) => {
+  const catalogDocuments = new Map(await Promise.all((installation.catalogs ?? []).map(async (id) => {
     if (!catalogDirectory) throw new Error('Set WAYHEARTH_CATALOGS to the catalog directory.');
     const file = resolve(catalogDirectory, id + '.json');
     if ((await stat(file)).size > 800_000) throw new Error('Activity catalog exceeds 800 KB.');
-    return installationCatalog(id, JSON.parse(await readFile(file, 'utf8')), installation.localization);
+    const document: unknown = JSON.parse(await readFile(file, 'utf8'));
+    return [id, document] as const;
   })));
-  return { installation, packs, readFont, activities };
+  const activities = installationCatalogMap([...catalogDocuments].map(([id, document]) =>
+    installationCatalog(id, document, installation.localization),
+  ));
+  return { installation, packs, readFont, activities, catalogDocuments };
 }

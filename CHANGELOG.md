@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1
+
+- Prepare Cloudflare deployments with the same installation settings, language packs, and activity catalogs used by Node and Docker.
+- Place Cloudflare and Node setup guides side by side in the repository and project site. Document upgrades that use the existing hostname, Worker, database, and owner key.
+- Exercise the Cloudflare setup command in the organizer integration test, including custom fonts and catalogs.
+
 ## 0.2.0
 
 - Run the full organizer on Cloudflare Workers using the existing D1 itineraries and a SQLite-backed Durable Object for session state.

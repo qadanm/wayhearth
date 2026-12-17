@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { copyFile, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -16,36 +17,70 @@ const now = '2028-05-20T15:00:00Z';
 test('the Cloudflare installation stores organizer sessions, bilingual stays and same-link collaboration', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'wayhearth-cloudflare-'));
   const key = randomBytes(32).toString('base64url');
-  const entry = fileURLToPath(new NodeURL('../deploy/worker/index.ts', import.meta.url));
   const bundle = join(directory, 'worker.mjs');
   const source = (path: string) => readFile(new NodeURL(path, import.meta.url), 'utf8');
   const config = JSON.parse(await source('../examples/config-combined.json'));
   config.brand.name = 'Pier House';
   config.localization.enabledLocales = ['en', 'en-XB'];
   config.localization.packs = [{ locale: 'en-XB', packId: 'test-mixed-rtl' }];
-  const start = (secret: string = key) => new Miniflare(convertV4MiniflareOptions({
-    modules: true, modulesRoot: directory, scriptPath: bundle,
-    compatibilityDate: '2026-12-14', compatibilityFlags: ['nodejs_compat'],
-    bindings: { OWNER_ORIGIN: origin, WAYHEARTH_OWNER_KEY: secret, PREVIEW_NOW: now, INSTALLATION_CONFIG: JSON.stringify(config) },
-    durableObjects: { ORGANIZER: { className: 'Organizer', useSQLite: true } },
-    isolatedResourcePersistencePath: join(directory, 'state'),
-    resourcePersistencePath: join(directory, 'state'),
-    d1Databases: ['DB'], kvNamespaces: ['LOCALE_PACKS'],
-  }));
+  config.catalogs = ['reading-room'];
   let runtime: Miniflare | undefined;
   try {
-    await build({ entryPoints: [entry], outfile: bundle, bundle: true, format: 'esm',
-      external: ['cloudflare:workers', 'node:*'] });
     await createPseudolocales(directory);
+    const pack = join(directory, 'test-mixed-rtl');
+    const manifestFile = join(pack, 'manifest.json');
+    const manifest = JSON.parse(await readFile(manifestFile, 'utf8'));
+    manifest.fontRoles.export = 'custom';
+    await writeFile(manifestFile, JSON.stringify(manifest));
+    for (const [part, file] of [['Regular', 'regular.ttf'], ['Bold', 'bold.ttf']]) {
+      await copyFile(new NodeURL('../public/export-fonts/NotoSans-' + part + '.ttf', import.meta.url), join(pack, file));
+    }
+    const catalog = JSON.parse(await source('../examples/catalogs/reading-room.json'));
+    for (const field of ['title', 'pitch', 'area', 'travel', 'priceNote', 'hours', 'checks']) {
+      catalog.activities[0][field]['en-XB'] = 'Mirrored · ' + catalog.activities[0][field].en;
+    }
+    const installationFile = join(directory, 'installation.json');
+    await writeFile(installationFile, JSON.stringify(config));
+    await writeFile(join(directory, 'reading-room.json'), JSON.stringify(catalog));
+
+    const output = join(directory, 'deployment');
+    const configure = fileURLToPath(new NodeURL('../scripts/configure-cloudflare.ts', import.meta.url));
+    execFileSync(process.execPath, [configure, '--worker', 'pier-house', '--origin', origin,
+      '--database-id', '10000000-0000-0000-0000-000000000001',
+      '--kv-id', '10000000000000000000000000000001', '--output', output], {
+      env: { ...process.env, WAYHEARTH_CONFIG: installationFile, WAYHEARTH_LOCALES: directory, WAYHEARTH_CATALOGS: directory },
+    });
+    const deployment = JSON.parse(await readFile(join(output, 'wrangler.json'), 'utf8'));
+    assert.deepEqual(deployment.routes, [{ pattern: 'wayhearth.example', custom_domain: true }]);
+    assert.equal(deployment.name, 'pier-house');
+    assert.equal(deployment.preview_urls, false);
+    assert.equal(deployment.vars.OWNER_ORIGIN, origin);
+    assert.equal(Object.hasOwn(deployment.vars, 'WAYHEARTH_OWNER_KEY'), false);
+
+    await build({ entryPoints: [deployment.main], outfile: bundle, bundle: true, format: 'esm',
+      external: ['cloudflare:workers', 'node:*'] });
+    const start = (secret: string = key) => new Miniflare(convertV4MiniflareOptions({
+      modules: true, modulesRoot: directory, scriptPath: bundle,
+      compatibilityDate: deployment.compatibility_date, compatibilityFlags: deployment.compatibility_flags,
+      bindings: { ...deployment.vars, WAYHEARTH_OWNER_KEY: secret, PREVIEW_NOW: now },
+      durableObjects: { ORGANIZER: { className: deployment.durable_objects.bindings[0].class_name, useSQLite: true } },
+      isolatedResourcePersistencePath: join(directory, 'state'),
+      resourcePersistencePath: join(directory, 'state'),
+      d1Databases: { DB: deployment.d1_databases[0].database_id },
+      kvNamespaces: { LOCALE_PACKS: deployment.kv_namespaces[0].id },
+    }));
     runtime = start();
     const db = await runtime.getD1Database('DB');
     for (const name of ['0001_trips', '0002_live_monitoring', '0003_guest_stays', '0004_trip_collaboration']) {
-      const migration = await source('../migrations/' + name + '.sql');
+      const migration = await readFile(join(deployment.d1_databases[0].migrations_dir, name + '.sql'), 'utf8');
       await db.batch(migration.trim().split(/\r?\n\s*\r?\n/).map(query => db.prepare(query)));
     }
     const kv = await runtime.getKVNamespace('LOCALE_PACKS');
-    const readPack = async (name: string) => JSON.parse(await readFile(join(directory, 'test-mixed-rtl', name), 'utf8'));
-    await kv.put('test-mixed-rtl', JSON.stringify({ manifest: await readPack('manifest.json'), messages: await readPack('messages.json') }));
+    const entries = JSON.parse(await readFile(join(output, 'kv.json'), 'utf8')) as { key: string; value: string; base64?: boolean }[];
+    assert.deepEqual(entries.map(entry => entry.key), [
+      'test-mixed-rtl', 'test-mixed-rtl/regular.ttf', 'test-mixed-rtl/bold.ttf', 'catalog/reading-room',
+    ]);
+    for (const entry of entries) await kv.put(entry.key, entry.base64 ? Buffer.from(entry.value, 'base64') : entry.value);
 
     let session = '';
     let csrf = '';
@@ -60,6 +95,9 @@ test('the Cloudflare installation stores organizer sessions, bilingual stays and
     }
     assert.equal((await request('https://other.example/owner')).status, 404);
     assert.equal((await organizer()).status, 401);
+    const exportFont = await request('/ui/locale-font/test-mixed-rtl/regular.ttf');
+    assert.equal(exportFont.status, 200);
+    assert.equal(exportFont.headers.get('Content-Type'), 'font/ttf');
     await action('sign-in', { key }, 403, 'https://other.example');
     const signed = await action('sign-in', { key });
     const cookie = signed.headers.get('Set-Cookie') ?? '';
@@ -111,6 +149,9 @@ test('the Cloudflare installation stores organizer sessions, bilingual stays and
     const stayPage = await request(stayLink.link + '/plan?lang=en-XB');
     assert.equal(stayPage.status, 200);
     assert.match(await stayPage.text(), /<html lang="en-XB" dir="rtl"/);
+    const explore = await request(stayLink.link + '/explore?lang=en-XB');
+    assert.equal(explore.status, 200);
+    assert.match(await explore.text(), /Reading room visit/);
     const invite = await (await request(share.invitation)).text();
     assert.match(invite, /og:title/);
     assert.doesNotMatch(invite, /Dinner on the pier|Harbor weekend/);

@@ -1,6 +1,6 @@
 {
   "name": "wayhearth-workspace",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "type": "module",
   "engines": {
@@ -13,6 +13,7 @@
     "build:exports": "esbuild src/exports/browser.mjs --bundle --platform=browser --format=esm --minify --outfile=public/ui/exports.js",
     "start": "node server/server.ts",
     "wayhearth": "node server/cli.ts",
+    "cloudflare:configure": "node scripts/configure-cloudflare.ts",
     "test:packaged": "node scripts/check-packages.mjs",
     "build:pages": "node scripts/build-pages.mjs",
     "check:agent": "node scripts/check-packages.mjs",
