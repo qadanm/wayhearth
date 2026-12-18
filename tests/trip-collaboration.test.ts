@@ -183,7 +183,7 @@ test('separate pickup invitations share the same flight and pickup while keeping
     const preview = await (await host('preview',{role,stop})).json() as {data:TripSnapshot;linkedPlan:TripSnapshot};
     assert.equal(preview.data.items.length,2);
     assert.ok(preview.linkedPlan.items.some(item=>item.title==='private-plan'));
-    assert.match(await (await viewer(new Request(link))).text(), /See the full itinerary/);
+    assert.match(await (await viewer(new Request(link))).text(), /pickup-instructions[^]*?See the full itinerary/);
     assert.match(await (await viewer(new Request(link+'/plan'))).text(), /Arrival &amp; pickup|Arrival & pickup/);
     const combined = await viewer(new Request(link+'/plan/api/snapshot'));
     assert.equal(combined.status,200);
