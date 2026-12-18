@@ -112,8 +112,7 @@ export function dateFact(caption: string, value: string): string {
 
 export function tripDateFact(model: TripSnapshot): string {
   const { locale, startDate, endDate } = model;
-  const crossYear = startDate.slice(0, 4) !== endDate.slice(0, 4);
-  const date = (value: string) => `<time datetime="${value}">${escapeHtml(dateLabel(value, locale, crossYear ? 'full' : 'short'))}</time>`;
+  const date = (value: string) => `<time datetime="${value}">${escapeHtml(dateLabel(value, locale, 'short'))}</time>`;
   const caption = inlineText(model.travelDatesLabel ?? uiCopy(locale).travelDates, locale, model.textLanguages?.travelDatesLabel);
   return dateFact(caption, startDate === endDate ? date(startDate) : `${date(startDate)} – ${date(endDate)}`);
 }
@@ -622,8 +621,7 @@ function renderPickup(model: TripSnapshot, pickup: PublicItem, flight: PublicIte
   const timeChangedDay = localDate(arrival, inbound.arrivalTimeZone) !== pickup.date;
   const pickupTiming = pickup.calendar.canceled || disrupted && pickup.status?.state !== 'confirmed' ? copy.uncertain : itemWhen(pickup, model);
   const planLink = links.fullPlan ? `<a class="pickup-trip-link control" href="${safeLink(languageUrl(links.fullPlan, locale))}" lang="${interactionMessageLocale(locale, 'linkedTripPlan')}">${icon('calendar')}<span>${escapeHtml(interactionCopy(locale).linkedTripPlan)}</span>${icon('next')}</a>` : '';
-  const arrivalDay = model.today === pickup.date || model.today === localDate(arrival, inbound.arrivalTimeZone);
-  const planFirst = !arrivalDay || pickup.status?.state === 'confirmed';
+  const planFirst = pickup.status?.state === 'confirmed' || (model.today > pickup.date && model.today > localDate(arrival, inbound.arrivalTimeZone));
   const body = `<main class="frame pickup-page" id="itinerary" tabindex="-1">
     <div class="shared-cover pickup-cover">${shareScene('trips', 'shared-cover-scene', installation)}<div class="shared-cover-copy">
       <h1>${inlineText(model.title, locale, model.textLanguages?.title)}</h1>

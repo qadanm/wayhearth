@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.1
+
+- Keep mobile travel date ranges compact over New Year and show pickup instructions above the full-itinerary link until the pickup is over.
+
 ## 0.10.0
 
 - Explain the dates shown on trip, airport pickup, and stay pages. Add per-audience date labels to trip settings and use the same labels in previews and printable itineraries.
