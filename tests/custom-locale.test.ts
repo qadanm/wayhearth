@@ -222,7 +222,8 @@ test('independent es-419 works as the only locale in Worker KV and the native vi
     const status = await readFile(new NodeURL('0002_live_monitoring.sql', migrationDirectory), 'utf8');
     const stay = await readFile(new NodeURL('0003_guest_stays.sql', migrationDirectory), 'utf8');
     const collaboration = await readFile(new NodeURL('0004_trip_collaboration.sql', migrationDirectory), 'utf8');
-    await db.batch([ddl, status, stay, collaboration].flatMap(contents => contents.trim().split(/\r?\n\s*\r?\n/).map(query => db.prepare(query))));
+    const pickup = await readFile(new NodeURL('0005_pickup_itinerary.sql', migrationDirectory), 'utf8');
+    await db.batch([ddl, status, stay, collaboration, pickup].flatMap(contents => contents.trim().split(/\r?\n\s*\r?\n/).map(query => db.prepare(query))));
     const sql: Sql = { rows: async <T>(query: string, parameters: string[] = []) =>
       (await db.prepare(query).bind(...parameters).all<T>()).results };
     await importPlan(sql, seed, now);

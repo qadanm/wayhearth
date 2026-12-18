@@ -122,7 +122,7 @@ async function update({ locale = root.lang, explicit = false, manual = false } =
     if (!next) throw new Error("unexpected response");
     const sameLanguage = page.documentElement.lang === root.lang;
     const changed = sameLanguage && next.dataset.revision !== shell.dataset.revision;
-    const contentChanged = changed || ["available", "today", "next", "checked", "live", "responseRevision"].some(key => next.dataset[key] !== shell.dataset[key]);
+    const contentChanged = changed || ["available", "today", "next", "checked", "live", "fullPlan", "responseRevision"].some(key => next.dataset[key] !== shell.dataset[key]);
     if (!sameLanguage || contentChanged) replaceShell(next, page);
     if (explicit) {
       rememberLanguage(locale);

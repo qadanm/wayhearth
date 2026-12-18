@@ -12,7 +12,7 @@ test('portable SQLite migrations and batches preserve the canonical link across 
   const folder = await mkdtemp(join(tmpdir(), 'wayhearth-sqlite-test-'));
   const data = openDatabase(join(folder, 'original.sqlite'));
   try {
-    assert.equal(data.migrate(), 4);
+    assert.equal(data.migrate(), 5);
     assert.equal(data.migrate(), 0);
     assert.equal(data.healthy(), true);
     await assert.rejects(data.db.batch([

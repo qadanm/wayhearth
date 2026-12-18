@@ -81,7 +81,7 @@ test('separate pickup invitations share the same flight and pickup while keeping
       assert.equal(data.items.length,2);
       const issue = await host('issue',{role,stop,preview,expires:'2028-05-28'});
       assert.equal(issue.status,201);
-      invitations.push({ name, ...await issue.json() as {link:string;invitation:string} });
+      invitations.push({ name, role, stop, ...await issue.json() as {link:string;invitation:string} });
     }
     for (const {name,link,invitation} of invitations) {
       const publicHtml = await (await viewer(new Request(invitation))).text();
@@ -105,6 +105,27 @@ test('separate pickup invitations share the same flight and pickup while keeping
       assert.equal(snapshot.items.find(item=>item.kind==='pickup')?.estimate?.start,'2028-05-20T19:00:00.000Z');
       assert.deepEqual(snapshot.items.map(item=>item.id).sort(),before[index].items.map(item=>item.id).sort());
     }
+    const {link,role,stop,name} = invitations[0];
+    assert.equal((await viewer(new Request(link+'/plan'))).status,404);
+    assert.equal((await viewer(new Request(link+'/plan/api/snapshot'))).status,404);
+    const revised = await (await host('validate',{content:JSON.stringify(seed)})).json() as {version:string};
+    const oldTitle = display(`${name}, see you at the airport`);
+    const entries = JSON.stringify(['airport-ride','sample-flight']);
+    const optIn = await host('save-stop',{version:revised.version, stop, items:entries, stopTitleEn:oldTitle.en,
+      stopVersion:JSON.stringify(oldTitle)+'|'+entries, includeTripPlan:'yes' });
+    assert.equal(optIn.status,200);
+    const preview = await (await host('preview',{role,stop})).json() as {data:TripSnapshot;linkedPlan:TripSnapshot};
+    assert.equal(preview.data.items.length,2);
+    assert.ok(preview.linkedPlan.items.some(item=>item.title==='private-plan'));
+    assert.match(await (await viewer(new Request(link))).text(), /See the full itinerary/);
+    assert.match(await (await viewer(new Request(link+'/plan'))).text(), /Arrival &amp; pickup|Arrival & pickup/);
+    const combined = await viewer(new Request(link+'/plan/api/snapshot'));
+    assert.equal(combined.status,200);
+    assert.match(combined.headers.get('Cache-Control')??'', /no-store/);
+    assert.match(await combined.text(),/private-plan/);
+    assert.match(await (await viewer(new Request(link+'/plan/calendar.ics'))).text(),/private-plan/);
+    assert.doesNotMatch(await (await viewer(new Request(link+'/calendar.ics'))).text(),/private-plan/);
+    assert.equal((await viewer(new Request(invitations[1].link+'/plan/calendar.ics'))).status,404);
   } finally {
     database.close();
     await rm(folder,{recursive:true,force:true});

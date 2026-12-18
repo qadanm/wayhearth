@@ -57,6 +57,7 @@ export interface RecipientPreview {
   schedule: PublicItem[];
   optional: PublicItem[];
   data: TripSnapshot | StaySnapshot;
+  linkedPlan?: TripSnapshot;
 }
 
 const identifier = /^[a-z0-9][a-z0-9-]{0,79}$/;
@@ -154,7 +155,9 @@ export async function sharePreview(db: D1Database, kind: ShareKind, id: string |
     const live = await readLiveSnapshot(db, applyMilestones(trip), now, providers);
     const data = await projectTrip(trip, live, locale, now);
     if (stopId && !data.items.length && !data.optional.length) return null;
-    return { kind, id, role: audience, ...(stopId ? { stopId } : {}), revision: data.revision, heading: data.title, schedule: data.items, optional: data.optional, data };
+    if (trip.stop?.includeTripPlan && data.focus !== 'pickup') return null;
+    const linkedPlan = trip.stop?.includeTripPlan ? await projectTrip({ ...trip, stop: undefined }, live, locale, now) : undefined;
+    return { kind, id, role: audience, ...(stopId ? { stopId } : {}), revision: data.revision, heading: data.title, schedule: data.items, optional: data.optional, data, ...(linkedPlan ? { linkedPlan } : {}) };
   }
   const stay = await readStayMember(db, id);
   if (!stay) return null;

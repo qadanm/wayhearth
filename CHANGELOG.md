@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.0
+
+- Let a pickup invitation also open the recipient’s full trip itinerary. The same link keeps the airport meeting details easy to reach and follows changes to the shared itinerary.
+
 ## 0.7.0
 
 - Share an airport pickup as a focused, personalized link. Put the meeting steps first and show flight status and the pickup window separately. Links that share the same incoming flight and pickup reflect the same changes.

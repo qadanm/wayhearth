@@ -158,7 +158,7 @@ export function createOwner(options: OwnerOptions): (request: Request) => Promis
 
   function proof(current: Session, preview: RecipientPreview) {
     return createHmac('sha256', proofKey).update(JSON.stringify([
-      current.csrf, preview.kind, preview.id, preview.role, preview.stopId, preview.revision,
+      current.csrf, preview.kind, preview.id, preview.role, preview.stopId, preview.revision, preview.linkedPlan?.revision,
     ])).digest('base64url');
   }
 
