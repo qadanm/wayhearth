@@ -51,6 +51,7 @@ test('a recipient sees their own flight and pickup first, with the host’s trav
     database.migrate();
     const seed = starter('trip', { start:'2028-05-20', end:'2028-05-22', zone:'Etc/UTC', titleEn:'Coastal weekend' }, now, modules, locales).data as Seed;
     const family = ['mom', 'sister'] as const;
+    seed.audiences.find(({id})=>id==='mom')!.travelDatesLabel = display('Sam and Jules’ visit dates');
     seed.trip.destinationAirport = 'PDX';
     seed.trip.freeDaysTogether = ['2028-05-20', '2028-05-22'];
     seed.airports = { SJC:{ city:'San José', cityLabel:display('San José'), timeZone:'Etc/UTC' },
@@ -88,10 +89,11 @@ test('a recipient sees their own flight and pickup first, with the host’s trav
       assert.ok(reference?.contextOnly && !reference.flight);
       assert.deepEqual(snapshot.freeDates,['2028-05-22']);
       const before = await (await load(links[role])).text();
-      assert.match(hero(before),/Flight and pickup[^]*?AS708[^]*?9:00[^]*?YYZ/);
+      assert.match(hero(before),/Your flight and pickup[^]*?AS708[^]*?9:00[^]*?YYZ/);
       assert.ok(hero(before).includes(`#item-${pickup.id}`));
       assert.doesNotMatch(hero(before),/hosts arrive|Live status unavailable/);
       assert.match(before,/The hosts arrive in Portland[^]*?For reference/);
+      assert.match(before,role==='mom' ? /<dt>[^]*?Sam and Jules’ visit dates[^]*?<dd>[^]*?May 20/ : /<dt>[^]*?Visit dates[^]*?<dd>[^]*?May 20/);
       const arriving = await (await load(links[role],new Date('2028-05-21T18:40:00Z'))).text();
       assert.match(hero(arriving),/Meet inside arrivals/);
       const after = await (await load(links[role],new Date('2028-05-22T12:00:00Z'))).text();
@@ -103,7 +105,7 @@ test('a recipient sees their own flight and pickup first, with the host’s trav
     assert.doesNotMatch(traveler,/AS708|Meet inside arrivals/);
     const friends = await (await load(links.friends)).text();
     assert.match(friends, /overview-next[^]*?Dinner by the pier/);
-    assert.doesNotMatch(friends,/AS708|Meet inside arrivals/);
+    assert.doesNotMatch(friends,/AS708|Meet inside arrivals|Sam and Jules/);
   } finally { database.close(); }
 });
 
@@ -152,6 +154,7 @@ test('separate pickup invitations share the same flight and pickup while keeping
       const page = await viewer(new Request(link));
       const html = await page.text();
       assert.match(html,new RegExp(`${name}, see you at the airport`));
+      assert.match(html,/<dt>[^]*?Pickup date[^]*?<dd>[^]*?May 20/);
       assert.equal(page.headers.get('Set-Cookie'),null);
       assert.match(html,/Meet at Arrivals[^]*?collecting your bags[^]*?Scheduled arrival/);
       assert.match(html,/data-watch-trip/);

@@ -11,6 +11,7 @@ export interface ViewerItem {
 
 export interface ViewerSnapshot {
   readonly title: string;
+  readonly travelDatesLabel?: string;
   readonly locale: string;
   readonly timeZone: string;
   readonly revision: string;

@@ -88,7 +88,7 @@ export interface Seed {
     defaultLocale: Locale;
     supportedLocales: Locale[];
   };
-  audiences: { id: Audience; greeting: Localized }[];
+  audiences: { id: Audience; greeting: Localized; travelDatesLabel?: Localized }[];
   airports: Record<string, { city: string; cityLabel?: Localized; timeZone: string }>;
   flightGroups: SeedFlightGroup[];
   flights: SeedFlight[];
@@ -166,6 +166,7 @@ export interface PublicItem {
   end: string | null;
   allDay: boolean;
   contextOnly?: true;
+  recipientFlight?: true;
   relatedPickupId?: string;
   confidence: Confidence | 'scheduled';
   status?: PublicStatus;
@@ -189,7 +190,8 @@ export interface TripSnapshot {
   locale: Locale;
   greeting: string;
   title: string;
-  textLanguages?: { title?: Locale; greeting?: Locale };
+  travelDatesLabel?: string;
+  textLanguages?: { title?: Locale; greeting?: Locale; travelDatesLabel?: Locale };
   timeZone: string;
   today: string;
   now: string;

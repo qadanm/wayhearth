@@ -14,7 +14,7 @@ import { resolveContent } from '../src/i18n/content.ts';
 import { localDateLabel, localTimeLabel } from '../src/i18n/format.ts';
 import { interactionCopy, interactionLocale, interactionMessageLocale } from '../src/i18n/trip-interaction.ts';
 import { packPresentation } from '../src/i18n/runtime.ts';
-import { escapeHtml as escape, inlineText, nextItem } from '../src/view.ts';
+import { escapeHtml as escape, inlineText, interactionText, nextItem, tripDateFact } from '../src/view.ts';
 import type { OwnerCopy } from './owner-copy.ts';
 import type { organizerToday } from './owner-trip.ts';
 import { translationField } from './owner-records.ts';
@@ -171,12 +171,18 @@ export function basicsPage(view: OwnerView, csrf: string, kind: 'trip' | 'stay',
   const advanced = `<p><a class="control" href="/owner/edit?kind=${kind}&amp;id=${encodeURIComponent(id)}">${copy.advanced}</a></p>`;
   if (kind === 'trip') {
     const trip = data as Seed;
+    const dateFields = trip.audiences.map(({ id, greeting, travelDatesLabel }) => {
+      const name = id === 'friends' ? interactionCopy(locale).friends : resolveContent(greeting, locale, fallbackLocale)?.text ?? id;
+      const prefix = 'travelDatesLabel.' + id;
+      return translations(view, name, prefix, false, input ?? valueFields(prefix, travelDatesLabel ?? {}));
+    }).join('');
     const selected = `<label>${copy.view}<select name="role">${trip.audiences.map(({ id, greeting }) => {
       const value = resolveContent(greeting, locale, fallbackLocale);
       return `<option value="${escape(id)}"${id === 'traveler' ? ' selected' : ''}${translationAttribute(value?.locale)}>${escape(value?.text ?? id)}</option>`;
     }).join('')}</select></label>`;
     return shell(view, headings + `<section>${form(csrf, info + translations(view, copy.planName, 'title', true, input ?? valueFields('title', trip.trip.title))
     + translations(view, guideCopy(locale).friendsTitle, 'friendsTitle', false, input ?? (trip.trip.friendsTitle && valueFields('friendsTitle', trip.trip.friendsTitle)))
+    + `<details class="owner-date-labels"${input ? ' open' : ''}><summary>${interactionText(locale, 'dateLabels')}</summary><p>${interactionText(locale, 'dateLabelsHelp')}</p>${dateFields}</details>`
     + submit(copy.save, 'basics', true))}</section>
     <section><h2>${copy.addPlan}</h2>${form(csrf, info + translations(view, copy.firstEvent, 'event')
     + label(copy.activityDate, 'day', 'date', trip.trip.travelStartLocalDate) + selected
@@ -309,16 +315,16 @@ export function previewPage(view: OwnerView, csrf: string, preview: RecipientPre
   const home = 'home' in preview.data ? preview.data.home : undefined;
   const audienceLabel = preview.role === 'friends' ? interactionCopy(locale).friends
     : 'greeting' in preview.data ? preview.data.greeting : preview.data.displayName;
-  const fullTrip = 'focus' in preview.data && !preview.stopId ? preview.data : undefined;
-  const next = fullTrip ? nextItem(fullTrip) : undefined;
+  const trip = 'focus' in preview.data ? preview.data : undefined;
+  const next = trip && !preview.stopId ? nextItem(trip) : undefined;
   const back = preview.kind === 'trip' ? `/owner/trip?kind=trip&amp;id=${encodeURIComponent(preview.id)}` : '/owner';
   const heading = `<a class="owner-back" href="${back}">${preview.kind === 'trip' ? escape(interactionCopy(locale).backToTrip) : copy.back}</a><h1>${copy.scopedPreview}</h1><p class="owner-preview-title">${inlineText(preview.heading, locale)}</p><p>${inlineText(audienceLabel, locale)}</p>`;
   const shareForm = form(csrf, hidden('kind', preview.kind) + hidden('id', preview.id) + hidden('role', preview.role ?? '')
     + hidden('preview', actionKey) + (preview.stopId ? hidden('stop', preview.stopId) : '') + label(copy.expires, 'expires', 'date', defaultExpiry) + `<p>${copy.expiresHelp}</p>` + submit(copy.confirm, 'issue', true));
-  return shell(view, `${heading}${next ? `<section><h2 lang="${interactionMessageLocale(locale, 'upNext')}">${escape(interactionCopy(locale).upNext)}</h2>${events([next], preview.data.timeZone, view)}</section>` : ''}<section><h2>${copy.scheduled}</h2>${events(preview.schedule, preview.data.timeZone, view)}</section>
+  return shell(view, `${heading}${trip ? tripDateFact(trip) : ''}${next ? `<section><h2 lang="${interactionMessageLocale(locale, 'upNext')}">${escape(interactionCopy(locale).upNext)}</h2>${events([next], preview.data.timeZone, view)}</section>` : ''}<section><h2>${copy.scheduled}</h2>${events(preview.schedule, preview.data.timeZone, view)}</section>
     ${preview.optional.length ? `<section><h2>${copy.optional}</h2>${events(preview.optional, preview.data.timeZone, view)}</section>` : ''}
     ${preview.linkedPlan ? `<details open><summary lang="${interactionMessageLocale(locale, 'linkedTripPlan')}">${escape(interactionCopy(locale).linkedTripPlan)}</summary>
-      ${events(preview.linkedPlan.items, preview.linkedPlan.timeZone, view)}${preview.linkedPlan.optional.length ? `<h2>${copy.optional}</h2>${events(preview.linkedPlan.optional, preview.linkedPlan.timeZone, view)}` : ''}</details>` : ''}
+      ${tripDateFact(preview.linkedPlan)}${events(preview.linkedPlan.items, preview.linkedPlan.timeZone, view)}${preview.linkedPlan.optional.length ? `<h2>${copy.optional}</h2>${events(preview.linkedPlan.optional, preview.linkedPlan.timeZone, view)}` : ''}</details>` : ''}
     ${home ? `<section><div class="owner-heading"><h2>${copy.home}</h2><a class="control" href="${escape(stayGuidePath(preview.id, locale))}">${escape(guideCopy(locale).editGuestGuide)}</a></div>${home.sections.length ? `<ul class="owner-list">${home.sections.map(section => `<li><div><strong>${escape(section.title)}</strong><p>${escape(section.body)}</p></div></li>`).join('')}</ul>` : `<p>${copy.noDetails}</p>`}</section>` : ''}
     <section class="owner-share"><h2>${copy.choose}</h2><p>${copy.forwarding}</p>${preview.stopId && (!('focus' in preview.data) || preview.data.focus !== 'pickup') ? `<p lang="${interactionLocale(locale)}">${escape(interactionCopy(locale).groupHelp)}</p>` : ''}${shareForm}</section>
     <details><summary>${copy.data}</summary><pre dir="ltr">${escape(JSON.stringify(preview.data, null, 2))}</pre></details>`, csrf);

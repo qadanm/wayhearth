@@ -38,7 +38,8 @@ const seedSchema = (authored?: AuthoredLocales) => {
       freeDaysTogether: z.array(date).max(366), defaultLocale: authored ? authoredLocale : z.literal('en'),
       supportedLocales: z.array(authored ? authoredLocale : z.enum(locales)).min(1).max(16),
     }),
-    audiences: z.array(z.object({ id: z.enum(audiences), greeting: localized })).length(audiences.length),
+    audiences: z.array(z.object({ id: z.enum(audiences), greeting: localized,
+      travelDatesLabel: authoredPublicCopy(publicText(170), authored).optional(), })).length(audiences.length),
     airports: z.record(airport, z.object({ city: publicText(100), cityLabel: localized.optional(), timeZone: zone })),
     flightGroups: z.array(z.object({ id, flightIds: z.array(id).min(1).max(12), layoverMinutes: z.number().int().nonnegative(), totalMinutes: z.number().int().positive(), ...scope })).max(100),
     flights: z.array(z.object({

@@ -7,6 +7,8 @@ import type { Audience, Locale, Localized, PublicEstimate, PublicItem, PublicSta
 import type { readLiveSnapshot } from './live/index.ts';
 import { projectionCopy, projectionMessages } from './i18n/projection-copy.ts';
 import { publicCity, publicLocation, publicTerminal, spokenRoute } from './i18n/public-terms.ts';
+import { interactionCopy, interactionMessageLocale } from './i18n/trip-interaction.ts';
+import { uiCopy } from './ui-copy.ts';
 
 type Live = Awaited<ReturnType<typeof readLiveSnapshot>>;
 const focus = { mom: 'pickup', sister: 'family', friends: 'availability', traveler: 'traveler', self: 'overview' } as const;
@@ -165,6 +167,7 @@ function projectFlight(trip: ResolvedTrip, flight: SeedFlight, live: Live, allow
     title: contextTitle?.text ?? (arrivalOnly ? copy.arriveCity(destinationCity)
       : departureOnly ? copy.leaveCity(originCity) : endpoints),
     ...(contextOnly ? { contextOnly: true as const } : {}),
+    ...(explicitContext === false ? { recipientFlight: true as const } : {}),
     ...(contextTitle && contextTitle.locale !== locale ? { textLanguages: { title: contextTitle.locale } } : {}),
     date: family && (arrivalOnly || departureOnly) ? localDate(start, trip.seed.trip.timeZone) : flight.departureLocalDate,
     start, end: arrivalOnly || departureOnly ? null : utc(flight.scheduledArrival), allDay: false, confidence: 'scheduled', status,
@@ -237,13 +240,19 @@ export async function projectTrip(trip: ResolvedTrip, live: Live, locale: Locale
   const heading = trip.stop?.title ?? friendsTitle ?? (summary || undefined)?.title ?? (role === 'self' || role === 'traveler' ? info.title : {
     en: projectionMessages.en.tripItinerary,
   });
-  const welcome = !scoped ? seed.audiences.find((audience) => audience.id === role)!.greeting : undefined;
+  const recipient = !scoped ? seed.audiences.find((audience) => audience.id === role) : undefined;
+  const welcome = recipient?.greeting;
   const projectedTitle = scoped || friendsTitle || summary || role === 'self' || role === 'traveler'
     ? resolveContent(heading, locale, authoredFallbackLocale()) : { text: copy.tripItinerary, locale };
   if (!projectedTitle) throw new Error('The itinerary title is unavailable in this language.');
   const projectedGreeting = resolveContent(welcome, locale, authoredFallbackLocale());
+  const dateKey = scoped ? 'planDates' : role !== 'traveler' && role !== 'self' ? 'visitDates' : undefined;
+  const dateLabel = resolveContent(recipient?.travelDatesLabel, locale, authoredFallbackLocale()) ?? (dateKey
+    ? { text: interactionCopy(locale)[dateKey], locale: interactionMessageLocale(locale, dateKey) }
+    : { text: uiCopy(locale).travelDates, locale });
   const textLanguages = { title: projectedTitle.locale !== locale ? projectedTitle.locale : undefined,
-    greeting: projectedGreeting?.locale !== locale ? projectedGreeting?.locale : undefined };
+    greeting: projectedGreeting?.locale !== locale ? projectedGreeting?.locale : undefined,
+    travelDatesLabel: dateLabel.locale !== locale ? dateLabel.locale : undefined };
   const title = projectedTitle.text;
   const greeting = projectedGreeting?.text ?? '';
   const dates = exposures.map((item) => item.date).sort();
@@ -255,7 +264,7 @@ export async function projectTrip(trip: ResolvedTrip, live: Live, locale: Locale
   const freeDates = scoped ? [] : info.freeDaysTogether.filter((day) => items.some((item) => item.kind === 'availability' && item.date === day && item.allDay && !item.calendar.canceled && !item.contextOnly));
   const revisions = exposures.map((item) => ({
     id: item.id, date: item.date, start: item.start, end: item.end, calendar: item.calendar,
-    contextOnly: item.contextOnly, relatedPickupId: item.relatedPickupId,
+    contextOnly: item.contextOnly, recipientFlight: item.recipientFlight, relatedPickupId: item.relatedPickupId,
     status: item.status && {
       state: item.status.state, freshness: item.status.freshness, source: item.status.source,
       estimatedDeparture: item.status.estimatedDeparture, estimatedArrival: item.status.estimatedArrival,
@@ -270,12 +279,12 @@ export async function projectTrip(trip: ResolvedTrip, live: Live, locale: Locale
     connection: item.connection,
   }));
   const revision = (await digest(JSON.stringify({
-    heading, welcome, timeZone: info.timeZone, startDate, endDate, homeDate, nights, freeDates, revisions,
+    heading, welcome, authoredDates: recipient?.travelDatesLabel, timeZone: info.timeZone, startDate, endDate, homeDate, nights, freeDates, revisions,
     weather: weather.map(({ airportCode, periods }) => ({ airportCode, periods })),
   }))).slice(0, 24);
 
   return {
-    locale, greeting, title, ...(textLanguages.title || textLanguages.greeting ? { textLanguages } : {}), timeZone: info.timeZone, today, now: now.toISOString(), startDate, endDate,
+    locale, greeting, title, travelDatesLabel: dateLabel.text, ...(Object.values(textLanguages).some(Boolean) ? { textLanguages } : {}), timeZone: info.timeZone, today, now: now.toISOString(), startDate, endDate,
     phase: today < startDate ? 'before' : today > homeDate ? 'after' : 'during',
     focus: pickupStop ? 'pickup' : scoped ? 'overview' : focus[role], revision, updatedAt, live: { lastChecked, state }, items, optional, optionalDate: optional[0]?.date ?? null,
     freeDates,

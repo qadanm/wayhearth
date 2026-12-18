@@ -39,6 +39,9 @@ main.owner-frame { padding-block: 1.75rem 3rem; }
 .owner-sign-in { max-inline-size: 27rem; margin-block: 1.5rem; }
 .owner-back { display: inline-flex; min-block-size: 2.75rem; align-items: center; }
 .owner-preview-title { font-size: 1.15rem; font-weight: 700; }
+.owner-date-labels > :is(fieldset, label) { margin-block-start: .75rem; }
+.owner-date-labels summary { min-block-size: 2.75rem; align-content: center; font-weight: 700; }
+.owner-frame .date-fact + section { margin-block-start: 1rem; }
 .owner-frame summary { cursor: pointer; }
 .owner-frame pre { overflow: auto; max-inline-size: 100%; padding: .85rem; background: var(--paper); border-radius: .65rem; }
 

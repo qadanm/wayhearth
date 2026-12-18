@@ -102,8 +102,20 @@ function external(label: string, url: string): string {
   return href === "#" ? "" : `<a class="flight-source" href="${href}" target="_blank" rel="noreferrer noopener">${escapeHtml(label)} ${icon("external")}</a>`;
 }
 
-function interactionText(locale: Locale, key: 'tripContext' | 'pickupDetails' | 'flightDetails' | 'flightAndPickup'): string {
+export function interactionText(locale: Locale, key: keyof ReturnType<typeof interactionCopy>): string {
   return `<span lang="${interactionMessageLocale(locale, key)}" dir="auto">${escapeHtml(interactionCopy(locale)[key])}</span>`;
+}
+
+export function dateFact(caption: string, value: string): string {
+  return `<dl class="date-fact"><dt>${icon('calendar')}<span>${caption}</span></dt><dd>${value}</dd></dl>`;
+}
+
+export function tripDateFact(model: TripSnapshot): string {
+  const { locale, startDate, endDate } = model;
+  const crossYear = startDate.slice(0, 4) !== endDate.slice(0, 4);
+  const date = (value: string) => `<time datetime="${value}">${escapeHtml(dateLabel(value, locale, crossYear ? 'full' : 'short'))}</time>`;
+  const caption = inlineText(model.travelDatesLabel ?? uiCopy(locale).travelDates, locale, model.textLanguages?.travelDatesLabel);
+  return dateFact(caption, startDate === endDate ? date(startDate) : `${date(startDate)} – ${date(endDate)}`);
 }
 
 function flightDetails(item: PublicItem, model: TripSnapshot): string {
@@ -291,7 +303,7 @@ function heroPanel(model: TripSnapshot, item: PublicItem | undefined, dayLink: (
   const precise = focusedLinks && item && (item.flight || item.kind === 'pickup');
   const jump = precise ? `#${item.flight ? 'flight' : 'item'}-${item.id}` : item ? dayLink(item.date) : '';
   const jumpLabel = jumpText || (precise ? interactionText(locale, item.flight ? 'flightDetails' : 'pickupDetails') : copy.viewDay);
-  const heading = after ? copy.schedule : showArrival ? copy.arrival : pickupLink ? interactionText(locale, 'flightAndPickup')
+  const heading = after ? copy.schedule : showArrival ? copy.arrival : pickupLink ? interactionText(locale, item?.recipientFlight ? 'yourFlightAndPickup' : 'flightAndPickup')
     : item && !item.flight && item.date < model.startDate ? guideCopy(locale).beforeTrip : copy.next;
   return `<div class="hero">
       <div class="hero-top"><h2 id="next-label">${heading}</h2>
@@ -615,7 +627,7 @@ function renderPickup(model: TripSnapshot, pickup: PublicItem, flight: PublicIte
   const body = `<main class="frame pickup-page" id="itinerary" tabindex="-1">
     <div class="shared-cover pickup-cover">${shareScene('trips', 'shared-cover-scene', installation)}<div class="shared-cover-copy">
       <h1>${inlineText(model.title, locale, model.textLanguages?.title)}</h1>
-      <p class="trip-dates">${icon('calendar')}<span><time datetime="${pickup.date}">${escapeHtml(dayLabel(pickup.date, locale))}</time> · ${inlineText(zoneName, locale)}</span></p>
+      ${dateFact(interactionText(locale, 'pickupDate'), `<time datetime="${pickup.date}">${escapeHtml(dayLabel(pickup.date, locale))}</time> · ${inlineText(zoneName, locale)}`)}
     </div></div>
     ${planFirst ? planLink : ''}
     <section class="pickup-plan" aria-labelledby="pickup-title">
@@ -651,14 +663,13 @@ export function renderTrip(model: TripSnapshot, links: TripLinks, origin?: strin
   if (pickup && inbound && !links.pickupPage) return renderPickup(model, pickup, inbound, links, origin, installation);
   const overview = model.focus === 'availability' && !links.stayPage && !replies;
   const next = nextItem(model, items);
-  const tripDate = (date: string) => dateLabel(date, model.locale, "short");
   const art = shareScene('trips', 'shared-cover-scene', installation);
   const body = `<main class="frame main-content${overview ? ' trip-overview' : ''}">
     ${links.stayPage ? `<a class="control" href="${safeLink(languageUrl(`${links.stayPage}/plan`, model.locale))}">${copy.backToStay}</a>` : ""}
     ${links.pickupPage ? `<a class="control linked-pickup-return" href="${safeLink(languageUrl(links.pickupPage, model.locale))}">${icon('pickup')}${escapeHtml(guideCopy(model.locale).arrivalPickup)}</a>` : ''}
     <div class="trip-heading shared-cover${replies ? ' shared-cover-stop' : ''}" id="trip-heading">${art}<div class="shared-cover-copy">
       <h1>${inlineText(model.title, model.locale, model.textLanguages?.title)}</h1>
-      <p class="trip-dates"><span class="trip-date-range">${icon('calendar')}<span><span class="sr-only">${copy.travelDates} </span><time datetime="${model.startDate}">${escapeHtml(tripDate(model.startDate))}</time>${model.startDate === model.endDate ? '' : ` – <time datetime="${model.endDate}">${escapeHtml(tripDate(model.endDate))}</time>`}</span></span>${model.nights ? `<span class="nights">${copy.nights(model.nights)}</span>` : ''}</p>
+      ${tripDateFact(model)}
       ${model.greeting && !overview ? `<p class="recipient">${inlineText(model.greeting, model.locale, model.textLanguages?.greeting)}</p>` : ""}
     </div></div>
     ${overview ? tripOverview(model, items, next, links, installation) : `<div class="layout">

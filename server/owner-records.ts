@@ -340,8 +340,18 @@ export async function reviseBasics(sql: Sql, kind: ShareKind, data: RecordType, 
       if (Object.hasOwn(fields, field)) friendsTitle[locale] = fields[field]?.trim() ?? '';
     }
     const oldTitle = JSON.stringify(trip.trip.title);
+    const recipients = trip.audiences.map(recipient => {
+      const labels = { ...recipient.travelDatesLabel };
+      const changes = locales.enabledLocales.flatMap(locale => {
+        const key = translationField('travelDatesLabel.' + recipient.id, locale);
+        return Object.hasOwn(fields, key) ? [[locale, fields[key]?.trim() ?? ''] as const] : [];
+      });
+      if (!changes.length) return recipient;
+      const updated = { ...labels, ...Object.fromEntries(changes) };
+      return { ...recipient, travelDatesLabel: locales.enabledLocales.some(locale => updated[locale]) ? updated : undefined };
+    });
     return normalizedDocument('trip', { ...trip, trip: { ...trip.trip, title,
-      friendsTitle: Object.values(friendsTitle).some(Boolean) ? friendsTitle : undefined }, events: trip.events.map((event) =>
+      friendsTitle: Object.values(friendsTitle).some(Boolean) ? friendsTitle : undefined }, audiences: recipients, events: trip.events.map((event) =>
       event.kind === 'trip' && JSON.stringify(event.title) === oldTitle ? { ...event, title } : event) }, modules, locales);
   }
   const { stay, member, trips } = data as StayImport;

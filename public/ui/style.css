@@ -179,9 +179,11 @@ svg { display: block; flex: none; width: 1.25rem; height: 1.25rem; }
 .main-content { padding-block: 1.4rem 2.5rem; }
 .trip-heading { margin-block-end: 1.2rem; }
 .trip-heading p { color: var(--muted); font-weight: 570; }
-.trip-dates, .section-heading, .footer-inner { display: flex; flex-wrap: wrap; align-items: baseline; gap: .15rem .7rem; }
-.trip-date-range { display: inline-flex; align-items: center; gap: .45rem; }
-.trip-dates .nights { color: var(--green); }
+.section-heading, .footer-inner { display: flex; flex-wrap: wrap; align-items: baseline; gap: .15rem .7rem; }
+.date-fact { line-height: 1.35; overflow-wrap: anywhere; }
+.date-fact dt { display: grid; grid-template-columns: 1.05rem minmax(0, 1fr); align-items: start; column-gap: .55rem; font-weight: 730; }
+.date-fact dd { margin-inline-start: 1.6rem; color: var(--muted); }
+.date-fact svg { margin-block-start: .15em; }
 .trip-heading .recipient { font-size: .93rem; }
 
 .layout { display: grid; gap: 1.9rem; }
@@ -238,7 +240,7 @@ svg { display: block; flex: none; width: 1.25rem; height: 1.25rem; }
 .availability-free, .work-windows { display: grid; gap: .65rem; }
 .availability-free + .work-windows { margin-block-start: 1.05rem; }
 .availability h3 { display: flex; align-items: center; gap: .48rem; font-size: 1rem; }
-.availability h3 svg, .itinerary-actions svg, .trip-date-range svg { inline-size: 1.05rem; block-size: 1.05rem; color: var(--green); }
+.availability h3 svg, .itinerary-actions svg, .date-fact svg { inline-size: 1.05rem; block-size: 1.05rem; color: var(--green); }
 .free-dates { display: flex; flex-wrap: wrap; gap: .38rem; list-style: none; margin: 0; padding: 0; }
 .free-dates li { flex: 0 1 auto; min-inline-size: min(100%, 3.65rem); }
 .free-dates li > :is(a, span) {
@@ -471,11 +473,10 @@ svg { display: block; flex: none; width: 1.25rem; height: 1.25rem; }
 .pickup-cover { margin-block: .45rem 1rem; }
 .pickup-page .pickup-cover:has(.shared-cover-scene) { min-block-size: 8rem; }
 .pickup-page .pickup-cover .shared-cover-copy { max-inline-size: 100%; }
-.pickup-cover .trip-dates, .pickup-location, .pickup-time, .pickup-flight h2, .pickup-flight-status {
+.pickup-location, .pickup-time, .pickup-flight h2, .pickup-flight-status {
   display: flex; align-items: center; gap: .5rem;
 }
-.pickup-cover .trip-dates { flex-wrap: nowrap; font-size: .93rem; }
-.pickup-cover .trip-dates svg, .pickup-page :is(.pickup-location, .pickup-time, .pickup-flight h2) svg { flex: none; color: var(--green); }
+.pickup-page :is(.pickup-location, .pickup-time, .pickup-flight h2) svg { flex: none; color: var(--green); }
 .pickup-plan, .pickup-flight { display: grid; gap: .65rem; }
 .pickup-plan { padding: clamp(1rem, 4vw, 1.5rem); border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); }
 .pickup-plan h2 { line-height: 1.18; }
