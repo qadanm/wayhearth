@@ -36,7 +36,7 @@ export function localClockInstant(value: string, timeZone: string): string | nul
 }
 
 function eligible(item: PublicItem, now: Date, timeZone: string) {
-  if (!['trip', 'pickup', 'ground'].includes(item.kind) || item.calendar.canceled || item.confidence === 'proposed' ||
+  if (item.contextOnly || !['trip', 'pickup', 'ground'].includes(item.kind) || item.calendar.canceled || item.confidence === 'proposed' ||
       item.confidence === 'estimate' || item.estimate?.state === 'uncertain') return false;
   return item.allDay ? localDate(now, timeZone) < (item.end ?? nextDate(item.start)) : Date.parse(item.end ?? item.start) > +now;
 }

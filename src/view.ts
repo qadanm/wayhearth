@@ -1,6 +1,6 @@
 import { guideCopy } from './stay/guide-copy.ts';
 import { interactionCopy, interactionLocale, interactionMessageLocale } from './i18n/trip-interaction.ts';
-import { replyChoices } from './trip-collaboration.ts';
+import { localClockInstant, replyChoices } from './trip-collaboration.ts';
 import type { ReplyControl, TripReplyView } from './trip-collaboration.ts';
 import type { InstallationConfig } from './installation.ts';
 import { brandTitle, escapeHtml, languageSwitch, presentationAttributes } from './presentation.ts';
@@ -102,6 +102,10 @@ function external(label: string, url: string): string {
   return href === "#" ? "" : `<a class="flight-source" href="${href}" target="_blank" rel="noreferrer noopener">${escapeHtml(label)} ${icon("external")}</a>`;
 }
 
+function interactionText(locale: Locale, key: 'tripContext' | 'pickupDetails' | 'flightDetails' | 'flightAndPickup'): string {
+  return `<span lang="${interactionMessageLocale(locale, key)}" dir="auto">${escapeHtml(interactionCopy(locale)[key])}</span>`;
+}
+
 function flightDetails(item: PublicItem, model: TripSnapshot): string {
   const flight = item.flight!;
   const { locale } = model;
@@ -179,10 +183,10 @@ function timelineItem(item: PublicItem, model: TripSnapshot, replies?: TripReply
   const estimate = item.estimate;
   const observed = item.kind === "arrival" ? item.status?.actualArrival ?? item.status?.estimatedArrival
     : item.kind === "departure" ? item.status?.actualDeparture ?? item.status?.estimatedDeparture : undefined;
-  return `<li class="timeline-item ${item.kind}" id="item-${escapeHtml(item.id)}">
+  return `<li class="timeline-item ${item.kind}" id="item-${escapeHtml(item.id)}" tabindex="-1">
     <span class="item-icon">${icon(itemIcon(item.kind))}</span>
     <div class="item-body">
-      <div class="item-heading"><h4>${inlineText(item.title, locale, item.textLanguages?.title)}</h4>${flag(item, copy)}</div>
+      <div class="item-heading"><h4>${inlineText(item.title, locale, item.textLanguages?.title)}</h4>${item.contextOnly ? `<span class="item-context">${interactionText(locale, 'tripContext')}</span>` : ''}${flag(item, copy)}</div>
       <div class="item-meta">${flight
         ? `<span>${renderTime(flight.scheduledDeparture, flight.departureTimeZone, locale)} · ${isolated(flight.origin)}</span><span>${icon("next", "route-arrow")}</span><span>${renderTime(flight.scheduledArrival, flight.arrivalTimeZone, locale)} · ${isolated(flight.destination)}</span>`
         : `<span>${itemWhen(item, model)}</span>`}
@@ -206,15 +210,23 @@ function mainItems(model: TripSnapshot): PublicItem[] {
   return model.items.filter(item => item.kind !== "trip" || !item.allDay);
 }
 
-function nextItem(model: TripSnapshot, items: PublicItem[]): PublicItem | undefined {
+export function nextItem(model: TripSnapshot, items = mainItems(model)): PublicItem | undefined {
+  if (model.phase === 'after') return undefined;
   const now = Date.parse(model.now);
+  const disrupted = items.filter(item => item.status?.state === 'cancelled' || item.status?.state === 'diverted');
+  const affectedPickups = new Set(disrupted.map(item => item.relatedPickupId));
   const relevant = items.filter(item => {
-    if (item.calendar.canceled || item.kind === "pto") return false;
+    if (item.contextOnly || affectedPickups.has(item.id) || ['pto', 'availability', 'remote_work'].includes(item.kind)) return false;
+    if (item.flight && item.relatedPickupId && disrupted.includes(item)) {
+      return Date.parse(item.flight.scheduledArrival) >= now;
+    }
+    if (item.calendar.canceled) return false;
     if (item.status?.state === "confirmed" || item.status?.state === "arrived" || item.status?.state === "cancelled") return false;
     if (item.kind === "reminder" && model.focus !== "overview") return false;
     if (item.flight) return Date.parse(item.status?.actualArrival ?? item.status?.estimatedArrival ?? item.flight.scheduledArrival) >= now;
+    if (item.allDay) return item.end ? item.end > model.today : item.date >= model.today;
     if (item.date < model.today) return false;
-    if (item.date > model.today || item.allDay || item.estimate?.state === "uncertain") return true;
+    if (item.date > model.today || item.estimate?.state === "uncertain") return true;
     const end = item.estimate?.end ?? item.end;
     if (end) return Date.parse(end) >= now;
     const actual = item.kind === "arrival" ? item.status?.actualArrival : item.kind === "departure" ? item.status?.actualDeparture : undefined;
@@ -223,18 +235,13 @@ function nextItem(model: TripSnapshot, items: PublicItem[]): PublicItem | undefi
     if (forecast) return Date.parse(forecast) + 45 * 60_000 >= now;
     return Date.parse(item.estimate?.start ?? item.start) + 45 * 60_000 >= now;
   });
-  const first = relevant[0];
-  if (!first) return undefined;
-  const sameDay = relevant.filter(item => item.date === first.date);
-  if (model.focus === "pickup" && first.date === model.today) {
-    return sameDay.find(item => item.kind === "pickup") ?? first;
-  }
-  if (model.focus === "family" && first.date === model.today) {
-    return sameDay.find(item => item.estimate?.arrivalEarliest) ?? first;
-  }
-  if (model.focus === "traveler" || model.focus === "overview") {
-    return sameDay.find(item => item.kind !== "remote_work" && item.kind !== "availability") ?? first;
-  }
+  // An actionable flight starts at its origin clock; use instants for priority across time zones.
+  const queue = relevant.map(item => ({ item, start: Date.parse(item.allDay
+    ? localClockInstant(`${item.date}T00:00`, model.timeZone) ?? item.date
+    : item.status?.estimatedDeparture ?? item.estimate?.start ?? item.start) }));
+  queue.sort((a, b) => a.start - b.start);
+  const first = queue[0]?.item;
+  if (first?.kind === 'pickup') return relevant.find(item => item.relatedPickupId === first.id) ?? first;
   return first;
 }
 
@@ -256,7 +263,10 @@ function nextSummary(item: PublicItem, model: TripSnapshot, showArrival = false)
       const date = day === localDate(model.now, flight.arrivalTimeZone) ? "" : `${escapeHtml(dayLabel(day, locale))} · `;
       return [isolated(flight.number), `${label} ${date}${renderTime(arrival, flight.arrivalTimeZone, locale)} ${isolated(flight.destination)}`].join(" · ");
     }
-    parts.push(isolated(flight.number), `${renderTime(departure, flight.departureTimeZone, locale)} ${isolated(flight.origin)} ${icon("next", "route-arrow")} ${isolated(flight.destination)}`);
+    const day = localDate(departure, flight.departureTimeZone);
+    const date = day === localDate(model.now, flight.departureTimeZone) ? "" : `${escapeHtml(dayLabel(day, locale))} · `;
+    const label = status?.estimatedDeparture ? copy.departureEstimate : copy.departure;
+    return [isolated(flight.number), `${label} ${date}${renderTime(departure, flight.departureTimeZone, locale)} ${isolated(flight.origin)}`].join(' · ');
   } else if (item.estimate?.arrivalEarliest && item.estimate.arrivalLatest) {
     parts.push(`${copy.arrivalEstimate} ${range(item.estimate.arrivalEarliest, item.estimate.arrivalLatest, model.timeZone, locale)}`);
   } else {
@@ -265,7 +275,7 @@ function nextSummary(item: PublicItem, model: TripSnapshot, showArrival = false)
   return parts.join(" · ");
 }
 
-function heroPanel(model: TripSnapshot, item: PublicItem | undefined, dayLink: (day: string) => string, { showDate = true, showArrival = false, showStatus = true, replyAction = '', jumpText = '' } = {}): string {
+function heroPanel(model: TripSnapshot, item: PublicItem | undefined, dayLink: (day: string) => string, { showDate = true, showArrival = false, showStatus = false, replyAction = '', jumpText = '', focusedLinks = false } = {}): string {
   const { locale } = model;
   const copy = uiCopy(locale);
   const after = model.phase === "after";
@@ -275,12 +285,17 @@ function heroPanel(model: TripSnapshot, item: PublicItem | undefined, dayLink: (
     ? model.items.find(candidate => candidate.date === item.date && candidate.start > item.start && !candidate.calendar.canceled &&
       (item.kind === "pickup" ? !!candidate.estimate?.arrivalEarliest : candidate.kind === "milestone" || candidate.kind === "ground"))
     : undefined;
-  const liveLabel = model.live.state === "current" ? copy.liveCurrent
-    : model.live.state === "stale" ? copy.liveStale : model.live.state === "unavailable" ? copy.liveUnavailable : copy.liveScheduled;
-  const heading = after ? copy.schedule : showArrival ? copy.arrival : item && item.date < model.startDate ? guideCopy(locale).beforeTrip : copy.next;
+  const liveLabel = item?.status?.freshness === 'stale' ? copy.liveStale : copy.liveCurrent;
+  const pickup = focusedLinks && item?.relatedPickupId && model.items.find(candidate => candidate.id === item.relatedPickupId && candidate.status?.state !== 'confirmed');
+  const pickupLink = pickup && (item.status?.state !== 'cancelled' && item.status?.state !== 'diverted') ? pickup : undefined;
+  const precise = focusedLinks && item && (item.flight || item.kind === 'pickup');
+  const jump = precise ? `#${item.flight ? 'flight' : 'item'}-${item.id}` : item ? dayLink(item.date) : '';
+  const jumpLabel = jumpText || (precise ? interactionText(locale, item.flight ? 'flightDetails' : 'pickupDetails') : copy.viewDay);
+  const heading = after ? copy.schedule : showArrival ? copy.arrival : pickupLink ? interactionText(locale, 'flightAndPickup')
+    : item && !item.flight && item.date < model.startDate ? guideCopy(locale).beforeTrip : copy.next;
   return `<div class="hero">
       <div class="hero-top"><h2 id="next-label">${heading}</h2>
-        ${showDate && item?.date === model.today ? `<p class="hero-today">${copy.today} · <time datetime="${model.today}">${escapeHtml(dayLabel(model.today, locale))}</time></p>` : ""}</div>
+        ${showDate && !item?.flight && item?.date === model.today ? `<p class="hero-today">${copy.today} · <time datetime="${model.today}">${escapeHtml(dayLabel(model.today, locale))}</time></p>` : ""}</div>
       <div class="hero-main">
         <span class="hero-glyph">${icon(item && !after ? itemIcon(item.kind) : "calendar")}</span>
         <div><p class="hero-title">${inlineText(itemTitle, locale)}</p>
@@ -288,8 +303,9 @@ function heroPanel(model: TripSnapshot, item: PublicItem | undefined, dayLink: (
       </div>
       ${follow ? `<p class="hero-follow"><strong>${copy.then}</strong> · ${inlineText(follow.title, locale)} · ${follow.estimate?.arrivalEarliest && follow.estimate.arrivalLatest ? range(follow.estimate.arrivalEarliest, follow.estimate.arrivalLatest, model.timeZone, locale) : itemWhen(follow, model)}${follow.confidence === "estimate" ? ` · ${copy.estimate}` : ""}</p>` : ""}
       ${after || !(showStatus || item || replyAction) ? "" : `<div class="hero-status">
-        ${showStatus ? `<p>${icon(model.live.state === "current" ? "signal" : "clock")}${liveLabel}</p>` : ''}
-        ${replyAction || (item ? `<a class="hero-jump" href="${safeLink(dayLink(item.date), true)}">${jumpText || copy.viewDay}${icon("next")}</a>` : "")}
+        ${showStatus ? `<p>${icon(item?.status?.freshness === 'stale' ? 'clock' : 'signal')}${liveLabel}</p>` : ''}
+        ${replyAction || (item ? `<a class="hero-jump" href="${safeLink(jump, true)}">${jumpLabel}${icon("next")}</a>` : "")}
+        ${pickupLink && !replyAction ? `<a class="hero-jump" href="#item-${escapeHtml(pickupLink.id)}">${icon('pickup')}${interactionText(locale, 'pickupDetails')}${icon('next')}</a>` : ''}
       </div>`}
     </div>`;
 }
@@ -305,8 +321,9 @@ function hero(model: TripSnapshot, item: PublicItem | undefined, links: TripLink
   const replyAction = target && interaction ? `<a class="hero-jump hero-reply" href="#reply-${escapeHtml(target.id)}" data-reply-jump data-js-only hidden>${icon("message")}
       <span><span data-reply-jump-label lang="${interactionMessageLocale(model.locale, label)}">${escapeHtml(interaction[label])}</span>${target.id !== item?.id ? `<span class="hero-reply-context">${inlineText(target.title, model.locale, target.textLanguages?.title)}</span>` : ''}</span>${icon("next")}</a>
       ${item ? `<noscript><a class="hero-jump" href="#day-${item.date}">${copy.viewDay}${icon("next")}</a></noscript>` : ''}` : '';
-  return `<section class="next-region" aria-labelledby="next-label" id="next">
-    ${heroPanel(model, item, day => `#day-${day}`, { replyAction, showStatus: !replies || Boolean(item?.flight) })}
+  const showHero = Boolean(item || replyAction || model.phase === 'after');
+  return `<section class="next-region" ${showHero ? 'aria-labelledby="next-label"' : 'hidden'} id="next">
+    ${showHero ? heroPanel(model, item, day => `#day-${day}`, { replyAction, showStatus: Boolean(item?.status?.source), focusedLinks: true }) : ''}
     <p class="notice" data-network hidden></p>
     <p class="sr-only" role="status" data-global-message></p>
     <input hidden type="hidden" value="${escapeHtml(links.page)}" data-trip-url>
@@ -316,7 +333,7 @@ function hero(model: TripSnapshot, item: PublicItem | undefined, links: TripLink
 function availability(model: TripSnapshot, items: PublicItem[]): string {
   const { locale } = model;
   const copy = uiCopy(locale);
-  const workItems = items.filter(item => item.kind === "remote_work" && item.end && item.date !== model.endDate && !items.some(other => other.date === item.date && ["flight", "departure"].includes(other.kind)));
+  const workItems = items.filter(item => item.kind === "remote_work" && !item.contextOnly && !item.calendar.canceled && item.end && item.date !== model.endDate && !items.some(other => !other.contextOnly && !other.calendar.canceled && other.date === item.date && ["flight", "departure"].includes(other.kind)));
   if (!model.freeDates.length && !workItems.length) return "";
   const knownDates = new Set(items.map(item => item.date));
   const freeDates = [...model.freeDates].sort().map(date => {
@@ -354,7 +371,7 @@ function itinerary(model: TripSnapshot, items: PublicItem[], next: PublicItem | 
     <div class="days">${dates.map(date => {
       const dayItems = groups.get(date)!;
       const open = model.phase !== "after" && (date === model.today || date === next?.date);
-      const highlight = dayItems.find(item => item.id === next?.id) ?? dayItems.find(item => item.kind !== "pto") ?? dayItems[0]!;
+      const highlight = dayItems.find(item => item.id === next?.id) ?? dayItems.find(item => !item.contextOnly && !item.calendar.canceled && item.kind !== 'pto') ?? dayItems[0]!;
       return `<details class="day" id="day-${date}" ${open ? "open" : ""}>
         <summary><div class="day-heading"><h3><time datetime="${date}">${escapeHtml(dayLabel(date, model.locale))}</time></h3>
         <span class="day-highlight">${inlineText(highlight.title, model.locale)}</span></div>${icon("chevron")}</summary>
@@ -546,7 +563,7 @@ export function renderTripNext(model: TripSnapshot, plan: string): string {
 }
 
 export function renderTripArrival(model: TripSnapshot, plan: string, arrivalDate: string): string {
-  const arrival = model.items.flatMap(item => item.flight && localDate(item.flight.scheduledArrival, model.timeZone) === arrivalDate
+  const arrival = model.items.flatMap(item => item.flight && !item.contextOnly && localDate(item.flight.scheduledArrival, model.timeZone) === arrivalDate
     ? [{ item, time: Date.parse(item.flight.scheduledArrival) }]
     : []).sort((a, b) => b.time - a.time)[0]?.item;
   if (!arrival) return "";
@@ -633,7 +650,7 @@ export function renderTrip(model: TripSnapshot, links: TripLinks, origin?: strin
   const inbound = pickup && items.find(item => item.flight);
   if (pickup && inbound && !links.pickupPage) return renderPickup(model, pickup, inbound, links, origin, installation);
   const overview = model.focus === 'availability' && !links.stayPage && !replies;
-  const next = model.phase === "after" ? undefined : nextItem(model, overview ? items.filter(item => item.kind !== 'remote_work' && item.kind !== 'availability') : items);
+  const next = nextItem(model, items);
   const tripDate = (date: string) => dateLabel(date, model.locale, "short");
   const art = shareScene('trips', 'shared-cover-scene', installation);
   const body = `<main class="frame main-content${overview ? ' trip-overview' : ''}">

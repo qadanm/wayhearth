@@ -111,6 +111,7 @@ function projectEvent(trip: ResolvedTrip, event: SeedEvent, live: Live, allowed:
     location: trip.role === 'friends' ? undefined : authored(event.locationLabel, locale) ?? (event.location ? authored(publicLocation(event.location), locale) ?? copy.locationUnavailable : undefined),
     date: allDay ? event.start : localDate(event.start, trip.seed.trip.timeZone),
     start: allDay ? event.start : utc(event.start), end: event.end && (allDay ? event.end : utc(event.end)), allDay,
+    ...(event.contextFor?.includes(trip.role) ? { contextOnly: true as const } : {}),
     confidence: manual ? 'confirmed' : event.confidence, estimate,
     status: event.canceled ? { state: 'cancelled', freshness: 'final' } : manual ? {
       state: 'confirmed', freshness: 'final', actualArrival: manual.instant, checkedAt: manual.recordedAt,
@@ -136,7 +137,9 @@ function projectFlight(trip: ResolvedTrip, flight: SeedFlight, live: Live, allow
   const group = trip.seed.flightGroups.find((group) => canSee(group, trip.role, optional) && group.flightIds.includes(flight.id) && authorizedSources(group.flightIds, allowed));
   const connection = group && live.connections[group.id]?.find((edge) => edge.inboundId === flight.id && allowed.has(edge.outboundId));
   const officialUrl = airlineSites[flight.flightNumber.slice(0, 2)];
-  const family = trip.role === 'mom' || trip.role === 'sister';
+  const explicitContext = flight.contextFor?.includes(trip.role);
+  // Older family plans shared destination milestones without sharing the full flight.
+  const family = (trip.role === 'mom' || trip.role === 'sister') && explicitContext !== false;
   const arrivalOnly = family && flight.destination === destination;
   const departureOnly = family && flight.origin === destination;
   const originCity = airportCity(trip.seed, flight.origin, locale);
@@ -155,10 +158,14 @@ function projectFlight(trip: ResolvedTrip, flight: SeedFlight, live: Live, allow
     if (status.state === 'landed' || status.state === 'arrived') status.state = status.actualDeparture ? 'departed' : 'scheduled';
   }
   const endpoints = spokenRoute(originCity, destinationCity, locale);
+  const contextOnly = explicitContext ?? (arrivalOnly || departureOnly);
+  const contextTitle = contextOnly ? resolveContent(flight.contextTitle, locale, authoredFallbackLocale()) : undefined;
   return {
     id: trip.versions[flight.id].publicId, kind: arrivalOnly ? 'arrival' : departureOnly ? 'departure' : 'flight',
-    title: arrivalOnly ? copy.arriveCity(destinationCity)
-      : departureOnly ? copy.leaveCity(originCity) : endpoints,
+    title: contextTitle?.text ?? (arrivalOnly ? copy.arriveCity(destinationCity)
+      : departureOnly ? copy.leaveCity(originCity) : endpoints),
+    ...(contextOnly ? { contextOnly: true as const } : {}),
+    ...(contextTitle && contextTitle.locale !== locale ? { textLanguages: { title: contextTitle.locale } } : {}),
     date: family && (arrivalOnly || departureOnly) ? localDate(start, trip.seed.trip.timeZone) : flight.departureLocalDate,
     start, end: arrivalOnly || departureOnly ? null : utc(flight.scheduledArrival), allDay: false, confidence: 'scheduled', status,
     flight: arrivalOnly || departureOnly ? undefined : {
@@ -191,8 +198,14 @@ export async function projectTrip(trip: ResolvedTrip, live: Live, locale: Locale
     const events = seed.events.filter((event) => canSee(event, role, optional) && inScope(event));
     const flights = seed.flights.filter((flight) => canSee(flight, role, optional) && inScope(flight));
     const allowed = new Set([...events, ...flights].map((item) => item.id));
+    const pickups = events.filter(event => event.kind === 'pickup' && !event.canceled && !event.contextFor?.includes(role));
     const items = [...events.map((event) => projectEvent(trip, event, live, allowed, locale)),
-      ...flights.map((flight) => projectFlight(trip, flight, live, allowed, locale, optional, destination))];
+      ...flights.map((flight) => {
+        const item = projectFlight(trip, flight, live, allowed, locale, optional, destination);
+        const pickup = item.flight && !item.contextOnly && pickups.find(event => event.dependsOn?.includes(flight.id) && authorizedSources(event.dependsOn, allowed));
+        if (pickup) item.relatedPickupId = trip.versions[pickup.id].publicId;
+        return item;
+      })];
     if (!optional && summary && role === 'friends') {
       for (const date of new Set([info.travelStartLocalDate, info.travelEndLocalDate])) {
         const version = trip.versions[summary.id];
@@ -239,9 +252,10 @@ export async function projectTrip(trip: ResolvedTrip, live: Live, locale: Locale
   const homeDate = scoped ? endDate : info.expectedHomeReturnLocalDate;
   const nights = scoped ? 0 : info.portlandNights;
   const updatedAt = exposures.map((item) => item.calendar.updatedAt).sort().at(-1) ?? (scoped ? `${today}T00:00:00.000Z` : `${seed.sourceAsOf}T00:00:00.000Z`);
-  const freeDates = scoped ? [] : info.freeDaysTogether.filter((day) => items.some((item) => item.kind === 'availability' && item.date === day && item.allDay && !item.calendar.canceled));
+  const freeDates = scoped ? [] : info.freeDaysTogether.filter((day) => items.some((item) => item.kind === 'availability' && item.date === day && item.allDay && !item.calendar.canceled && !item.contextOnly));
   const revisions = exposures.map((item) => ({
     id: item.id, date: item.date, start: item.start, end: item.end, calendar: item.calendar,
+    contextOnly: item.contextOnly, relatedPickupId: item.relatedPickupId,
     status: item.status && {
       state: item.status.state, freshness: item.status.freshness, source: item.status.source,
       estimatedDeparture: item.status.estimatedDeparture, estimatedArrival: item.status.estimatedArrival,

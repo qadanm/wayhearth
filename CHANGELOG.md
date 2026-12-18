@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.0
+
+- Put the recipient’s own plans first. Link their upcoming flight to its pickup, and keep travel shared for reference in the itinerary without treating it as their next action or their availability.
+
 ## 0.8.0
 
 - Let a pickup invitation also open the recipient’s full trip itinerary. The same link keeps the airport meeting details easy to reach and follows changes to the shared itinerary.
