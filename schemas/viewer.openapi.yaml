@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Wayhearth scoped viewer
-  version: 0.6.0
+  version: 0.7.0
   description: Read-only audience capabilities. Treat the entire path as a secret.
 paths:
   /{capability}/api/snapshot:

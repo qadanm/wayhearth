@@ -303,11 +303,13 @@ async function route(request: Request, env: Env, installation: InstallationConfi
     if (!resolved || (postingReply && !resolved.stop)) return unavailable();
     const live = await readLiveSnapshot(env.DB, applyMilestones(resolved), now, enabledProviders(installation));
     const snapshot = await projectTrip(resolved, live, locale, now);
+    const pickupStop = resolved.stop && snapshot.focus === 'pickup';
     if (postingReply) {
+      if (pickupStop) return unavailable();
       const result = await submitTripReply(request, env.DB, token, resolved, snapshot, now);
       return response(JSON.stringify(result.body), 'application/json; charset=utf-8', result.status);
     }
-    const device = resolved.stop && !leaf && request.method === 'GET' ? replyDevice(request, token, true) : undefined;
+    const device = resolved.stop && !pickupStop && !leaf && request.method === 'GET' ? replyDevice(request, token, true) : undefined;
     const replies = device ? await readTripReplyView(env.DB, snapshot, token, device.secret, now) : undefined;
     const result = tripResponse(snapshot, linkSet(base, locale, snapshot.optional.length > 0, installation), leaf, unavailable, url.origin, installation, replies);
     if (device?.cookie) result.headers.append('Set-Cookie', device.cookie);

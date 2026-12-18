@@ -62,6 +62,8 @@ For replies to a particular plan, choose **Invite people to a stop**, select its
 
 Only audiences that can see at least one entry in the stop appear in its menu. Add or change the stop’s entries first if the audience you need is missing.
 
+For a pickup-only link, add just an estimated pickup and the incoming flight it depends on to a stop. Give the stop a recipient name if you want a personal welcome. The viewer leads with the meeting instructions, shows the incoming flight separately, and checks for changes while open. Both links can use the same pickup and flight so one change updates both. Pickup-only links have no RSVP form.
+
 The invitation opens a generic landing page. The access token is in the URL fragment, which the browser omits from the landing page request. **Open trip plan** uses the token to open the real itinerary. Treat the full invitation as private because anyone holding it can open the scoped plan. Each browser can send its own RSVP and optionally provide a name. Group members see their own replies, while the organizer sees the incoming replies and time proposals.
 
 Open a time proposal from the trip’s inbox, or choose **Change time** on a timed plan. The editor shows an overlap and a candidate open time when applicable. Review and publish the update. The original viewer URL, invitation and calendar subscription keep their identity. A reply for the old time becomes stale and the guest can reply again. Reviewers can dismiss a proposal, and link revocation continues to apply to the itinerary and its feeds.

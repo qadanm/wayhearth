@@ -205,6 +205,9 @@ export async function projectTrip(trip: ResolvedTrip, live: Live, locale: Locale
   }
   const items = collection(false);
   const optional = collection(true);
+  const pickup = scoped && seed.events.find(event => event.kind === 'pickup' && event.confidence === 'estimate' && scoped.has(event.id) && canSee(event, role, false));
+  const pickupStop = pickup && !optional.length && items.length === 2
+    && seed.flights.some(flight => scoped.has(flight.id) && canSee(flight, role, false) && pickup.dependsOn?.includes(flight.id));
   const authorizedWeather = new Set(seed.flights.filter((flight) => canSee(flight, role, false) && inScope(flight)).flatMap((flight) => [flight.origin, flight.destination]));
   if (destination) authorizedWeather.add(destination);
   const weather = live.weather.flatMap((value) => authorizedWeather.has(value.airportCode) ? [{
@@ -260,7 +263,7 @@ export async function projectTrip(trip: ResolvedTrip, live: Live, locale: Locale
   return {
     locale, greeting, title, ...(textLanguages.title || textLanguages.greeting ? { textLanguages } : {}), timeZone: info.timeZone, today, now: now.toISOString(), startDate, endDate,
     phase: today < startDate ? 'before' : today > homeDate ? 'after' : 'during',
-    focus: scoped ? 'overview' : focus[role], revision, updatedAt, live: { lastChecked, state }, items, optional, optionalDate: optional[0]?.date ?? null,
+    focus: pickupStop ? 'pickup' : scoped ? 'overview' : focus[role], revision, updatedAt, live: { lastChecked, state }, items, optional, optionalDate: optional[0]?.date ?? null,
     freeDates,
     weather, nights,
   };
