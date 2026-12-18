@@ -68,6 +68,8 @@ To include more context for someone hosting the visit, select **Also give this a
 
 When reviewing a full itinerary, check its first action from the recipient’s perspective. Their flight can link straight to its pickup in the same itinerary. Use `contextFor` in an imported plan to keep somebody else’s travel or availability visible for reference. See the [Agent API](docs/AGENT-API.md) for authoring details.
 
+Under **Trip details → Date labels on shared links**, say whose dates the recipient sees if those dates belong to somebody else. Preview the link to check both the labeled dates and who needs to take the first action.
+
 The invitation opens a generic landing page. The access token is in the URL fragment, which the browser omits from the landing page request. **Open trip plan** uses the token to open the real itinerary. Treat the full invitation as private because anyone holding it can open the scoped plan. Each browser can send its own RSVP and optionally provide a name. Group members see their own replies, while the organizer sees the incoming replies and time proposals.
 
 Open a time proposal from the trip’s inbox, or choose **Change time** on a timed plan. The editor shows an overlap and a candidate open time when applicable. Review and publish the update. The original viewer URL, invitation and calendar subscription keep their identity. A reply for the old time becomes stale and the guest can reply again. Reviewers can dismiss a proposal, and link revocation continues to apply to the itinerary and its feeds.

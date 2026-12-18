@@ -11,7 +11,7 @@ import type { IconName } from '../brand.ts';
 import { clockParts, displayDirection, displayLocale, isolateMixedText, localDateLabel, mixedRuns, moneyLabel } from '../i18n/format.ts';
 import type { Locale, PublicItem, TripSnapshot } from '../model.ts';
 import { uiCopy } from '../ui-copy.ts';
-import { escapeHtml as e, inlineText, renderTripAgenda, renderTripArrival, renderTripNext } from '../view.ts';
+import { dateFact, escapeHtml as e, inlineText, interactionText, renderTripAgenda, renderTripArrival, renderTripNext, tripDateFact } from '../view.ts';
 import type { ActivityView } from './catalog/index.ts';
 import { stayCopy } from './copy.ts';
 import type { GuestEntry, HomeKey, PublicStayPlan, StayLinks, StaySnapshot, StayTab } from './model.ts';
@@ -74,8 +74,8 @@ function durationLabel([min, max]: readonly [number, number], locale: Locale) {
 }
 
 function departureLabel(model: StaySnapshot, copy: Copy) {
-  if (model.endStatus === 'unknown') return copy.departureUnknown;
-  const label = model.endStatus === 'tentative' ? copy.tentative : copy.departure;
+  if (model.endStatus === 'unknown') return e(copy.departureUnknown);
+  const label = model.endStatus === 'tentative' ? e(copy.tentative) : interactionText(model.locale, 'yourDeparture');
   return `${label} · ${dateTime(model.endDate, model.locale, false)}`;
 }
 
@@ -200,7 +200,7 @@ function today(model: StaySnapshot, links: StayLinks, copy: Copy, installation?:
   const arrivalDate = phase === 'before' || phase === 'arrival';
   const leadDate = arrivalDate ? model.startDate : model.today;
   const cover = shareScene(phase === 'away' ? 'trips' : 'guest', 'shared-cover-scene', installation);
-  return `<div class="guest-heading guest-today-heading shared-cover">${cover}<div class="shared-cover-copy"><h1>${inlineText(model.title || copy.title, locale, model.textLanguages?.title)}</h1><p class="guest-date">${icon(arrivalDate ? 'luggage' : 'calendar')}<span>${arrivalDate ? `${e(uiCopy(locale).arrival)} · ` : ''}${dateTime(leadDate, locale)}</span>${area ? `<span class="guest-date-area">${inlineText(area, locale, model.textLanguages?.area)}</span>` : ''}</p>
+  return `<div class="guest-heading guest-today-heading shared-cover">${cover}<div class="shared-cover-copy"><h1>${inlineText(model.title || copy.title, locale, model.textLanguages?.title)}</h1>${dateFact(arrivalDate ? interactionText(locale, 'yourArrival') : e(uiCopy(locale).today), `<time datetime="${leadDate}">${dateTime(leadDate, locale)}</time>`)}${area ? `<p class="guest-date-area">${inlineText(area, locale, model.textLanguages?.area)}</p>` : ''}
     <p>${mixed(headingDetail, locale)}</p></div></div>
     <div class="guest-today-layout guest-today-stack"><div class="guest-today-main">
       <div data-guest-today-fallback${spotlight ? ' hidden' : ''}>${primary}</div>
@@ -275,13 +275,13 @@ function plan(model: StaySnapshot, links: StayLinks, copy: Copy, installation?: 
   const departure = departureLabel(model, copy);
   const calendarTools = calendar(model, links);
   const confirmed = model.confirmed.length ? `<section class="guest-section" aria-labelledby="guest-confirmed-title"><div class="guest-section-head"><h2 id="guest-confirmed-title">${copy.plannedOutings}</h2></div><ul class="guest-plan-list">${model.confirmed.map(item => `<li id="stay-plan-${e(item.id)}"><div><h3>${mixed(item.title, locale)}</h3><p>${timeLabel(item, model)} · ${agendaStatus(item, copy)}</p>${item.description ? `<p>${mixed(item.description, locale)}</p>` : ''}</div></li>`).join('')}</ul></section>` : '';
-  const tripLinks = hasTrip ? `<section class="guest-trip-summary" aria-label="${copy.travel}"><div class="guest-section-head"><h2>${mixed(trip.title, locale)}</h2></div><div class="guest-actions">${links.trips.map(link => `<a class="control" href="${e(localizedPath(link.page, locale))}">${icon('travel')}${mixed(model.trips.length === 1 ? copy.viewTravel : model.trips.find(item => item.key === link.key)?.snapshot.title ?? copy.viewTravel, locale)}</a>`).join('')}</div></section>` : '';
+  const tripLinks = hasTrip ? `<section class="guest-trip-summary" aria-label="${copy.travel}"><div class="guest-section-head"><h2>${mixed(trip.title, locale)}</h2></div>${tripDateFact(trip)}<div class="guest-actions">${links.trips.map(link => `<a class="control" href="${e(localizedPath(link.page, locale))}">${icon('travel')}${mixed(model.trips.length === 1 ? copy.viewTravel : model.trips.find(item => item.key === link.key)?.snapshot.title ?? copy.viewTravel, locale)}</a>`).join('')}</div></section>` : '';
   const past = trip?.phase === 'after';
   const tripAgenda = !trip ? '' : past
     ? `<details class="guest-calendar guest-trip-archive" id="guest-trip-archive"><summary>${icon('travel')}<strong>${copy.pastTravel}</strong>${icon('chevron')}</summary><div class="guest-calendar-content">${tripLinks}${renderTripAgenda(trip, installation, !model.availability.length && !model.hostBusy.length)}</div></details>`
     : `${tripLinks}${renderTripAgenda(trip, installation, !model.availability.length && !model.hostBusy.length)}`;
   return `<div class="guest-heading"><h1>${copy.planHeading}</h1></div>
-    <div class="guest-plan-tools"><div class="guest-stay-summary"><p>${copy.start} · ${dateTime(model.startDate, locale, false)}</p><p>${departure}</p></div>
+    <div class="guest-plan-tools"><div class="guest-stay-summary"><p>${interactionText(locale, 'yourArrival')} · ${dateTime(model.startDate, locale, false)}</p><p>${departure}</p></div>
       <div class="guest-plan-controls">${availability(model, copy)}${calendarTools}</div></div>
     <div class="guest-plan-main">${past ? '' : tripAgenda}${confirmed}${model.phase === 'away' ? '' : proposed(model, links, copy)}</div>
     ${model.phase === 'after' ? '' : drafts(copy)}${past ? tripAgenda : ''}`;

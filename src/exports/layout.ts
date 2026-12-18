@@ -152,11 +152,12 @@ export function layout(snapshot: TripSnapshot, fonts: Typefaces, medium: "page" 
     const endYear = snapshot.endDate.slice(0, 4);
     const start = localDateLabel(snapshot.startDate, snapshot.locale, startYear === endYear ? "long" : "full");
     const end = localDateLabel(snapshot.endDate, snapshot.locale, "full");
-    const dateRange = copy.timeRange(start, end);
+    const dateRange = snapshot.startDate === snapshot.endDate ? end : copy.timeRange(start, end);
     const brand = wrap(snapshot.brandName ?? copy.brand, { size: 12, color: "pale", bold: true }, inner - 36);
     const title = wrap(isolateMixedText(snapshot.title, snapshot.locale), titleStyle, inner - 36);
+    const dateLabel = wrap(isolateMixedText(snapshot.travelDatesLabel ?? copy.travelDates, snapshot.locale), { color: 'pale', size: 12, bold: true }, inner - 36);
     const date = wrap(dateRange, { color: "ivory", size: 13 }, inner - 36);
-    const heroHeight = 43 + rowsHeight(brand) + rowsHeight(title) + rowsHeight(date);
+    const heroHeight = 45 + rowsHeight(brand) + rowsHeight(title) + rowsHeight(dateLabel) + rowsHeight(date);
     box(pad, top, inner, heroHeight, "forest");
     top += 16;
     const logoSize = 19;
@@ -164,7 +165,8 @@ export function layout(snapshot: TripSnapshot, fonts: Typefaces, medium: "page" 
     drawRows(brand, pad + 43);
     top += 4;
     drawRows(title, pad + 18);
-    top += 4;
+    top += 6;
+    drawRows(dateLabel, pad + 18);
     drawRows(date, pad + 18);
     top += 25;
 

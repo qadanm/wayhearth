@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Wayhearth scoped viewer
-  version: 0.9.1
+  version: 0.10.0
   description: Read-only audience capabilities. Treat the entire path as a secret.
 paths:
   /{capability}/api/snapshot:
@@ -77,6 +77,9 @@ components:
       required: [title, locale, timeZone, revision, today, items, optional]
       properties:
         title: { type: string }
+        travelDatesLabel:
+          type: string
+          description: Explains whose dates the itinerary range describes, using only copy for the resolved audience.
         locale: { type: string }
         timeZone: { type: string }
         revision: { type: string }
@@ -102,6 +105,9 @@ components:
         contextOnly:
           type: boolean
           description: Visible for reference in this audience’s itinerary.
+        recipientFlight:
+          type: boolean
+          description: The imported flight explicitly lists this recipient’s audience as taking part rather than following for reference.
         relatedPickupId:
           type: string
           description: The public ID of a pickup in the same scope that depends on this flight.

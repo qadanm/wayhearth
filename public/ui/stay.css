@@ -34,9 +34,7 @@
 
 .guest-heading p { color: var(--muted); max-inline-size: 64ch; }
 .guest-home-heading { max-inline-size: 53rem; }
-.guest-date { display: flex; flex-wrap: wrap; align-items: baseline; gap: .18rem .45rem; font-size: .91rem; font-weight: 580; }
-.guest-date > svg { align-self: center; inline-size: 1rem; block-size: 1rem; color: var(--green); }
-.guest-date-area { flex-basis: 100%; }
+.guest-date-area { color: var(--muted); }
 
 .guest-today-layout, .guest-plan-layout { display: grid; align-items: start; gap: 1.45rem; }
 .guest-today-main, .guest-plan-main, .guest-plan-aside, .guest-activity-intro > div { min-inline-size: 0; }

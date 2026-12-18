@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.0
+
+- Explain the dates shown on trip, airport pickup, and stay pages. Add per-audience date labels to trip settings and use the same labels in previews and printable itineraries.
+
 ## 0.9.1
 
 - Keep connection and refresh messages visible even when a shared itinerary has no upcoming action to feature.

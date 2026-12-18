@@ -32,12 +32,17 @@ export const tripInteraction = {
     tripSettingsAndLinks: 'Trip settings and full-trip links', backToTrip: 'Back to trip',
     linkedTripPlan: 'See the full itinerary', includeTripPlan: 'Also give this audience access to its full itinerary',
     tripContext: 'For reference', pickupDetails: 'Pickup details', flightDetails: 'Flight details', flightAndPickup: 'Flight and pickup',
+    yourFlightAndPickup: 'Your flight and pickup',
+    visitDates: 'Visit dates', planDates: 'Dates for this plan', pickupDate: 'Pickup date',
+    yourArrival: 'Your arrival', yourDeparture: 'Your departure', dateLabels: 'Date labels on shared links',
+    dateLabelsHelp: 'Say whose dates these are, such as “The hosts’ visit”. Leave blank to use the standard label.',
     replyToPlan: 'Reply to plan', viewReply: 'View your reply', replyToUpdatedPlan: 'Reply to the new time',
     nextOpenTime: 'Next free time in this plan', guestGoing: 'Going', guestDeclined: 'Can’t make it',
   },
 } as const;
 
-const refinementKeys = new Set(['tripSettingsAndLinks', 'backToTrip', 'replyToPlan', 'viewReply', 'replyToUpdatedPlan', 'nextOpenTime', 'guestGoing', 'guestDeclined', 'linkedTripPlan', 'includeTripPlan', 'tripContext', 'pickupDetails', 'flightDetails', 'flightAndPickup']);
+const refinementKeys = new Set(['tripSettingsAndLinks', 'backToTrip', 'replyToPlan', 'viewReply', 'replyToUpdatedPlan', 'nextOpenTime', 'guestGoing', 'guestDeclined', 'linkedTripPlan', 'includeTripPlan', 'tripContext', 'pickupDetails', 'flightDetails', 'flightAndPickup',
+  'yourFlightAndPickup', 'visitDates', 'planDates', 'pickupDate', 'yourArrival', 'yourDeparture', 'dateLabels', 'dateLabelsHelp']);
 
 export function interactionCopy(locale: string) {
   const reference = tripInteraction.en;

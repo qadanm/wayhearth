@@ -157,6 +157,7 @@ test("a changed estimate updates the feed timing and preserves the original sche
 
 test("localized visual layout remains within margins and includes only projected rows", async () => {
   const snapshot = fixture("fr-FR");
+  snapshot.travelDatesLabel = 'Dates du séjour des hôtes';
   snapshot.items[0].title = "Auckland → Honolulu";
   const fonts = await loadTypefaces(load);
   const [page] = withRenderPack(frenchPack, () => layout(snapshot, fonts, "image"));
@@ -164,6 +165,7 @@ test("localized visual layout remains within margins and includes only projected
   assert.ok(lines.some((line) => /Auckland.*Honolulu.*QD842/.test(line.logical)));
   assert.ok(lines.some((line) => line.logical.includes("novembre")));
   assert.ok(lines.some((line) => line.logical.includes("décembre")));
+  assert.ok(lines.some((line) => line.logical === snapshot.travelDatesLabel));
   assert.ok(lines.some((line) => line.logical.includes("Itinerary updated")));
   for (const { x, y, width, shape, logical } of lines) {
     assert.ok(x >= 22 && y > 0 && x + width <= page.width - 21 && y <= page.height, logical);
