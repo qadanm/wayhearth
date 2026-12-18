@@ -298,12 +298,21 @@ async function route(request: Request, env: Env, installation: InstallationConfi
       return await stayResponse(env, potentialStay.value, base, leaf, locale, now, unavailable, url.origin, installation, url.searchParams.get('idea')?.slice(0, 96));
     }
     if (installation?.modules.trips === false) return unavailable();
-    if (!postingReply && !tripLeaves.has(leaf)) return unavailable();
+    const linkedPlan = leaf === 'plan' || leaf.startsWith('plan/');
+    const tripLeaf = linkedPlan ? leaf.slice(5) : leaf;
+    if (!postingReply && !tripLeaves.has(tripLeaf)) return unavailable();
     const resolved = await resolveTrip(env.DB, token, now);
     if (!resolved || (postingReply && !resolved.stop)) return unavailable();
+    if (linkedPlan && !resolved.stop?.includeTripPlan) return unavailable();
     const live = await readLiveSnapshot(env.DB, applyMilestones(resolved), now, enabledProviders(installation));
     const snapshot = await projectTrip(resolved, live, locale, now);
-    const pickupStop = resolved.stop && snapshot.focus === 'pickup';
+    const pickupStop = snapshot.focus === 'pickup' ? resolved.stop : undefined;
+    if (linkedPlan) {
+      if (!pickupStop) return unavailable();
+      const plan = await projectTrip({ ...resolved, stop: undefined }, live, locale, now);
+      const links = { ...linkSet(`${base}/plan`, locale, plan.optional.length > 0, installation), pickupPage: base };
+      return tripResponse(plan, links, tripLeaf, unavailable, url.origin, installation);
+    }
     if (postingReply) {
       if (pickupStop) return unavailable();
       const result = await submitTripReply(request, env.DB, token, resolved, snapshot, now);
@@ -311,7 +320,9 @@ async function route(request: Request, env: Env, installation: InstallationConfi
     }
     const device = resolved.stop && !pickupStop && !leaf && request.method === 'GET' ? replyDevice(request, token, true) : undefined;
     const replies = device ? await readTripReplyView(env.DB, snapshot, token, device.secret, now) : undefined;
-    const result = tripResponse(snapshot, linkSet(base, locale, snapshot.optional.length > 0, installation), leaf, unavailable, url.origin, installation, replies);
+    const links = linkSet(base, locale, snapshot.optional.length > 0, installation);
+    if (pickupStop?.includeTripPlan) links.fullPlan = `${base}/plan`;
+    const result = tripResponse(snapshot, links, leaf, unavailable, url.origin, installation, replies);
     if (device?.cookie) result.headers.append('Set-Cookie', device.cookie);
     return result;
   } catch {

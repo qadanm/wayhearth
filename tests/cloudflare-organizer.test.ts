@@ -71,7 +71,7 @@ test('the Cloudflare installation stores organizer sessions, bilingual stays and
     }));
     runtime = start();
     const db = await runtime.getD1Database('DB');
-    for (const name of ['0001_trips', '0002_live_monitoring', '0003_guest_stays', '0004_trip_collaboration']) {
+    for (const name of ['0001_trips', '0002_live_monitoring', '0003_guest_stays', '0004_trip_collaboration', '0005_pickup_itinerary']) {
       const migration = await readFile(join(deployment.d1_databases[0].migrations_dir, name + '.sql'), 'utf8');
       await db.batch(migration.trim().split(/\r?\n\s*\r?\n/).map(query => db.prepare(query)));
     }

@@ -208,6 +208,8 @@ export interface TripSnapshot {
 export interface TripLinks {
   page: string;
   stayPage?: string;
+  fullPlan?: string;
+  pickupPage?: string;
   snapshot: string;
   calendar: string;
   calendarDownload: string;

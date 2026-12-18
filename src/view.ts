@@ -423,7 +423,7 @@ function copyControl(id: string, url: string, label: string, copy: UiCopy): stri
 
 function tools(model: TripSnapshot, links: TripLinks, installation?: InstallationConfig, hasPlans = true): string {
   const copy = uiCopy(model.locale);
-  const shareUrl = invitationHref(links.stayPage ? 'guest' : 'trips', links.stayPage ?? links.page, model.locale);
+  const shareUrl = invitationHref(links.stayPage ? 'guest' : 'trips', links.stayPage ?? links.pickupPage ?? links.page, model.locale);
   const guide = guideCopy(model.locale);
   return `<section class="trip-tools" aria-label="${copy.tripActions}">
     ${hasPlans ? `<details class="tool-panel" id="calendar-panel">
@@ -592,11 +592,15 @@ function renderPickup(model: TripSnapshot, pickup: PublicItem, flight: PublicIte
     .formatToParts(new Date(model.now)).find(part => part.type === 'timeZoneName')?.value ?? timeZone;
   const timeChangedDay = localDate(arrival, inbound.arrivalTimeZone) !== pickup.date;
   const pickupTiming = pickup.calendar.canceled || disrupted && pickup.status?.state !== 'confirmed' ? copy.uncertain : itemWhen(pickup, model);
+  const planLink = links.fullPlan ? `<a class="pickup-trip-link control" href="${safeLink(languageUrl(links.fullPlan, locale))}" lang="${interactionMessageLocale(locale, 'linkedTripPlan')}">${icon('calendar')}<span>${escapeHtml(interactionCopy(locale).linkedTripPlan)}</span>${icon('next')}</a>` : '';
+  const arrivalDay = model.today === pickup.date || model.today === localDate(arrival, inbound.arrivalTimeZone);
+  const planFirst = !arrivalDay || pickup.status?.state === 'confirmed';
   const body = `<main class="frame pickup-page" id="itinerary" tabindex="-1">
     <div class="shared-cover pickup-cover">${shareScene('trips', 'shared-cover-scene', installation)}<div class="shared-cover-copy">
       <h1>${inlineText(model.title, locale, model.textLanguages?.title)}</h1>
       <p class="trip-dates">${icon('calendar')}<span><time datetime="${pickup.date}">${escapeHtml(dayLabel(pickup.date, locale))}</time> · ${inlineText(zoneName, locale)}</span></p>
     </div></div>
+    ${planFirst ? planLink : ''}
     <section class="pickup-plan" aria-labelledby="pickup-title">
       <h2 id="pickup-title">${inlineText(pickup.title, locale, pickup.textLanguages?.title)}</h2>
       ${pickup.location ? `<p class="pickup-location">${icon('pickup')}${inlineText(pickup.location, locale)}</p>` : ''}
@@ -604,6 +608,7 @@ function renderPickup(model: TripSnapshot, pickup: PublicItem, flight: PublicIte
       <p class="pickup-time">${icon('clock')}<span>${pickupTiming}</span>${flag(pickup, copy)}</p>
       ${pickup.links?.length ? `<div class="pickup-links">${pickup.links.map(link => external(link.label, link.url)).join('')}</div>` : ''}
     </section>
+    ${planFirst ? '' : planLink}
     <section class="pickup-flight" aria-labelledby="pickup-flight-title">
       <div><h2 id="pickup-flight-title">${icon('flight')}${arrivalLabel}</h2>
         <p>${timeChangedDay ? renderDateTime(arrival, inbound.arrivalTimeZone, locale) : renderTime(arrival, inbound.arrivalTimeZone, locale)} · ${isolated(inbound.number)}</p>
@@ -618,7 +623,7 @@ function renderPickup(model: TripSnapshot, pickup: PublicItem, flight: PublicIte
     </section>
     ${tools(model, links, installation)}
   </main>`;
-  return documentPage(locale, links.page, `data-revision="${escapeHtml(model.revision)}" data-today="${model.today}" data-next="${escapeHtml(pickup.id)}" data-checked="${escapeHtml(model.live.lastChecked ?? '')}" data-live="${model.live.state}" data-snapshot="${safeLink(links.snapshot)}" data-available="true" data-watch-trip`, body, true, origin, installation);
+  return documentPage(locale, links.page, `data-revision="${escapeHtml(model.revision)}" data-today="${model.today}" data-next="${escapeHtml(pickup.id)}" data-checked="${escapeHtml(model.live.lastChecked ?? '')}" data-live="${model.live.state}" data-snapshot="${safeLink(links.snapshot)}" data-available="true" data-watch-trip${links.fullPlan ? ' data-full-plan="true"' : ''}`, body, true, origin, installation);
 }
 
 export function renderTrip(model: TripSnapshot, links: TripLinks, origin?: string, installation?: InstallationConfig, replies?: TripReplyView): string {
@@ -626,13 +631,14 @@ export function renderTrip(model: TripSnapshot, links: TripLinks, origin?: strin
   const items = replies ? model.items : mainItems(model);
   const pickup = model.focus === 'pickup' && items.length === 2 && !model.optional.length && items.find(item => item.kind === 'pickup');
   const inbound = pickup && items.find(item => item.flight);
-  if (pickup && inbound) return renderPickup(model, pickup, inbound, links, origin, installation);
+  if (pickup && inbound && !links.pickupPage) return renderPickup(model, pickup, inbound, links, origin, installation);
   const overview = model.focus === 'availability' && !links.stayPage && !replies;
   const next = model.phase === "after" ? undefined : nextItem(model, overview ? items.filter(item => item.kind !== 'remote_work' && item.kind !== 'availability') : items);
   const tripDate = (date: string) => dateLabel(date, model.locale, "short");
   const art = shareScene('trips', 'shared-cover-scene', installation);
   const body = `<main class="frame main-content${overview ? ' trip-overview' : ''}">
     ${links.stayPage ? `<a class="control" href="${safeLink(languageUrl(`${links.stayPage}/plan`, model.locale))}">${copy.backToStay}</a>` : ""}
+    ${links.pickupPage ? `<a class="control linked-pickup-return" href="${safeLink(languageUrl(links.pickupPage, model.locale))}">${icon('pickup')}${escapeHtml(guideCopy(model.locale).arrivalPickup)}</a>` : ''}
     <div class="trip-heading shared-cover${replies ? ' shared-cover-stop' : ''}" id="trip-heading">${art}<div class="shared-cover-copy">
       <h1>${inlineText(model.title, model.locale, model.textLanguages?.title)}</h1>
       <p class="trip-dates"><span class="trip-date-range">${icon('calendar')}<span><span class="sr-only">${copy.travelDates} </span><time datetime="${model.startDate}">${escapeHtml(tripDate(model.startDate))}</time>${model.startDate === model.endDate ? '' : ` – <time datetime="${model.endDate}">${escapeHtml(tripDate(model.endDate))}</time>`}</span></span>${model.nights ? `<span class="nights">${copy.nights(model.nights)}</span>` : ''}</p>
@@ -648,7 +654,7 @@ export function renderTrip(model: TripSnapshot, links: TripLinks, origin?: strin
       <div class="secondary">${!replies || model.weather.length || items.some(item => item.flight) ? conditions(model, links, Boolean(replies)) : ''}${tools(model, links, installation)}</div>
     </div>`}
   </main>`;
-  return documentPage(model.locale, links.page, `data-revision="${escapeHtml(model.revision)}" data-today="${model.today}" data-next="${escapeHtml(next?.id ?? "")}" data-checked="${escapeHtml(model.live.lastChecked ?? "")}" data-live="${model.live.state}" data-snapshot="${safeLink(links.snapshot)}" data-available="true"${replies ? ` data-reply-api="${safeLink(links.page + '/api/reply?lang=' + model.locale)}" data-reply-proof="${replies.proof}" data-response-revision="${escapeHtml(JSON.stringify(Object.values(replies.items).map(reply => [reply.revision, reply.choice ?? '', reply.needsReply ?? false])))}"` : ''}`, body, true, origin, installation, replies);
+  return documentPage(model.locale, links.page, `data-revision="${escapeHtml(model.revision)}" data-today="${model.today}" data-next="${escapeHtml(next?.id ?? "")}" data-checked="${escapeHtml(model.live.lastChecked ?? "")}" data-live="${model.live.state}" data-snapshot="${safeLink(links.snapshot)}" data-available="true"${links.pickupPage ? ' data-watch-trip' : ''}${replies ? ` data-reply-api="${safeLink(links.page + '/api/reply?lang=' + model.locale)}" data-reply-proof="${replies.proof}" data-response-revision="${escapeHtml(JSON.stringify(Object.values(replies.items).map(reply => [reply.revision, reply.choice ?? '', reply.needsReply ?? false])))}"` : ''}`, body, true, origin, installation, replies);
 }
 
 export function renderUnavailable(locale: Locale, page = "/", origin?: string, installation?: InstallationConfig): string {

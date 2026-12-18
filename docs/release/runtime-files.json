@@ -13,6 +13,7 @@
     "migrations/0002_live_monitoring.sql",
     "migrations/0003_guest_stays.sql",
     "migrations/0004_trip_collaboration.sql",
+    "migrations/0005_pickup_itinerary.sql",
     "public/export-fonts/NotoSans-Bold.ttf",
     "public/export-fonts/NotoSans-Regular.ttf",
     "public/export-fonts/OFL.txt",

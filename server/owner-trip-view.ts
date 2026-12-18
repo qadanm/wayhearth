@@ -182,6 +182,7 @@ export function stopEditor(view: OwnerView, csrf: string, trip: Seed, revision: 
     localizedInputs(view,'stopTitle',copy.stopName,stop?.title)+
     `<fieldset><legend>${e(copy.stopItems)}</legend><ul class="owner-list stop-entries">${elements.map(entry=>
       `<li><label class="owner-checkbox"><input name="entry.${e(entry.id)}" type="checkbox"${stop?.itemIds.includes(entry.id)? ' checked' : ''}><span>${entry.text}<small>${entry.moment}</small></span></label></li>`).join('')}</ul></fieldset>`
+    +hidden('includeTripPlan','no')+`<label class="owner-checkbox" lang="${interactionMessageLocale(view.locale,'includeTripPlan')}"><input name="includeTripPlan" type="checkbox" value="yes"${stop?.includeTripPlan ? ' checked' : ''}>${e(copy.includeTripPlan)}</label>`
     +submit(copy.saveStop,'save-stop',true))}</section>`,csrf);
 }
 
@@ -194,7 +195,8 @@ export function timingEditor(view: OwnerView, csrf: string, trip: Seed, revision
   const details = previous ? hidden('mode','move') + (input.proposal ? hidden('proposal',input.proposal) : '') :
     hidden('mode','new') + localizedInputs(view,'planTitle',copy.eventTitle,Object.fromEntries(view.enabledLocales.map(locale => [locale,input[translationField('planTitle',locale)] ?? ''])));
   const audience = previous ? '' : `<fieldset><legend>${e(copy.chooseAudience)}</legend>${trip.audiences.map(({ id }) => `<label class="owner-checkbox"><input type="checkbox" name="audience.${id}"${input['audience.'+id] === 'on' || (!input.mode && id === 'self') ? ' checked' : ''}>${e(audienceLabel(view,id))}</label>`).join('')}</fieldset>`;
-  const stop = !previous && stops.length ? `<label>${e(copy.chooseStop)}<select name="stop"><option value="">${e(copy.none)}</option>${stops.map(stop => `<option value="${stop.id}"${stop.id===input.stop?' selected':''}>${e(resolveContent(stop.title,view.locale,view.fallbackLocale)?.text ?? stop.id)}</option>`).join('')}</select></label>` : '';
+  const editableStops = stops.filter(stop => !stop.includeTripPlan);
+  const stop = !previous && editableStops.length ? `<label>${e(copy.chooseStop)}<select name="stop"><option value="">${e(copy.none)}</option>${editableStops.map(stop => `<option value="${stop.id}"${stop.id===input.stop?' selected':''}>${e(resolveContent(stop.title,view.locale,view.fallbackLocale)?.text ?? stop.id)}</option>`).join('')}</select></label>` : '';
   return shell(view,`${tripBack(view, trip, input.proposal ? 'inbox' : 'plan')}
     <section lang="${e(interactionLocale(view.locale))}"><h1>${e(previous ? copy.editTime : copy.addPlan)}</h1>
     ${previous ? `<p>${copyValue(view,previous.title)}</p>` : ''}

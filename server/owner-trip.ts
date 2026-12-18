@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
-import { readAssignedTrip, loadTripStop } from '../src/store.ts';
-import type { TripStop } from '../src/store.ts';
+import { decodeTripStop, readAssignedTrip, loadTripStop } from '../src/store.ts';
+import type { TripStop, TripStopRow } from '../src/store.ts';
 import { isVisitDate, localClockInstant, replyRevision } from '../src/trip-collaboration.ts';
 import type { ReplyChoice } from '../src/trip-collaboration.ts';
 import { readLiveSnapshot } from '../src/live/index.ts';
@@ -19,6 +19,7 @@ import type { Fields } from './owner-records.ts';
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 const freshId = /^plan-[a-f0-9-]{36}$/;
 const dayMs = 86_400_000;
+const stopRevision = `title || '|' || item_ids || CASE include_trip WHEN 1 THEN '|1' ELSE '' END`;
 const plannedBlock = (event: SeedEvent) => event.kind === 'trip' || event.kind === 'ground' || event.kind === 'pickup' || event.kind === 'remote_work';
 
 function titleFrom(input: Fields, field: string, locales: AuthoredLocales, previous?: Localized) {
@@ -27,9 +28,9 @@ function titleFrom(input: Fields, field: string, locales: AuthoredLocales, previ
 }
 
 export async function tripStops(db: D1Database, id: string): Promise<TripStop[]> {
-  const { results } = await db.prepare('SELECT id,title,item_ids FROM trip_stops WHERE trip_id=? ORDER BY modified_at DESC,id')
-    .bind(id).all<{ id: string; title: string; item_ids: string }>();
-  return results.map(item => ({ id: item.id, title: JSON.parse(item.title), itemIds: JSON.parse(item.item_ids) }));
+  const { results } = await db.prepare('SELECT id,title,item_ids,include_trip FROM trip_stops WHERE trip_id=? ORDER BY modified_at DESC,id')
+    .bind(id).all<TripStopRow>();
+  return results.map(decodeTripStop);
 }
 
 export async function saveTripStop(db: D1Database, seed: Seed, input: Fields, locales: AuthoredLocales, now: Date) {
@@ -41,21 +42,28 @@ export async function saveTripStop(db: D1Database, seed: Seed, input: Fields, lo
   if (!Array.isArray(raw) || raw.length < 1 || raw.length > 80 ||
       raw.some(id => typeof id !== 'string' || !candidates.has(id))) throw new Error('Invalid stop members.');
   const ids: string[] = [...new Set(raw as string[])].sort();
+  const includeTripPlan = input.includeTripPlan === undefined ? Boolean(stop?.includeTripPlan) : input.includeTripPlan === 'yes';
+  if (includeTripPlan) {
+    const pickup = seed.events.find(item => item.kind === 'pickup' && item.confidence === 'estimate' && ids.includes(item.id));
+    if (ids.length !== 2 || !pickup || !seed.flights.some(flight => ids.includes(flight.id) && pickup.dependsOn?.includes(flight.id))) {
+      throw new Error('A linked itinerary needs an estimated pickup and its inbound flight.');
+    }
+  }
   const title = JSON.stringify(titleFrom(input, 'stopTitle', locales, stop?.title));
   const id = stop?.id ?? randomUUID();
   const oldStamp = input.stopVersion ?? '';
   const members = JSON.stringify(ids);
   const changed = stop
-    ? await db.prepare(`UPDATE trip_stops SET title=?,item_ids=?,modified_at=? WHERE id=? AND trip_id=?
-          AND title || '|' || item_ids=? AND EXISTS(SELECT 1 FROM trips WHERE id=? AND canonical=?) RETURNING id`)
-      .bind(title, members, now.toISOString(), id, seed.trip.id, oldStamp, seed.trip.id, JSON.stringify(seed)).first()
-    : await db.prepare(`INSERT INTO trip_stops(id,trip_id,title,item_ids,modified_at)
-        SELECT ?,?,?,?,? FROM trips WHERE id=? AND canonical=? AND (SELECT COUNT(*) FROM trip_stops WHERE trip_id=?)<60 RETURNING id`)
-      .bind(id, seed.trip.id, title, members, now.toISOString(), seed.trip.id, JSON.stringify(seed), seed.trip.id).first();
+    ? await db.prepare(`UPDATE trip_stops SET title=?,item_ids=?,include_trip=?,modified_at=? WHERE id=? AND trip_id=?
+          AND ${stopRevision}=? AND EXISTS(SELECT 1 FROM trips WHERE id=? AND canonical=?) RETURNING id`)
+      .bind(title, members, Number(includeTripPlan), now.toISOString(), id, seed.trip.id, oldStamp, seed.trip.id, JSON.stringify(seed)).first()
+    : await db.prepare(`INSERT INTO trip_stops(id,trip_id,title,item_ids,include_trip,modified_at)
+        SELECT ?,?,?,?,?,? FROM trips WHERE id=? AND canonical=? AND (SELECT COUNT(*) FROM trip_stops WHERE trip_id=?)<60 RETURNING id`)
+      .bind(id, seed.trip.id, title, members, Number(includeTripPlan), now.toISOString(), seed.trip.id, JSON.stringify(seed), seed.trip.id).first();
   return changed ? id : null;
 }
 
-export const stopVersion = (stop: TripStop) => JSON.stringify(stop.title) + '|' + JSON.stringify(stop.itemIds);
+export const stopVersion = (stop: TripStop) => JSON.stringify(stop.title) + '|' + JSON.stringify(stop.itemIds) + (stop.includeTripPlan ? '|1' : '');
 
 export async function organizerToday(db: D1Database, now: Date) {
   const [plans, requests] = await Promise.all([
@@ -186,7 +194,7 @@ export async function tripEdit(db: D1Database, seed: Seed, input: Fields, locale
     if (source?.publicId !== version) throw new Error('Proposal changed');
   }
   const stop = creating && input.stop ? await loadTripStop(db, seed.trip.id, input.stop) : undefined;
-  if (creating && input.stop && (!stop || stop.itemIds.length >= 80)) throw new Error('Stop unavailable');
+  if (creating && input.stop && (!stop || stop.includeTripPlan || stop.itemIds.length >= 80)) throw new Error('Stop unavailable');
   const entries = seed.events.filter(other => other.id !== event.id && !other.allDay && !other.canceled && plannedBlock(other) &&
     other.confidence !== 'proposed' && !other.optionalFor?.length)
     .map(entry => ({ entry: entry as SeedEvent | SeedFlight, start: Date.parse(entry.start), end: Date.parse(entry.end ?? entry.start) }));
@@ -228,7 +236,7 @@ export async function applyTripEdit(db: D1Database, previous: Seed, edit: TripEd
   const stamp = now.toISOString();
   const proposalGuard = edit.proposal ? `AND EXISTS(SELECT 1 FROM trip_time_proposals r JOIN audience_links a ON a.digest=r.link_digest
     WHERE r.id=? AND a.trip_id=trips.id AND a.disabled_at IS NULL AND a.expires_at>? AND r.closed_at IS NULL)` : '';
-  const stopGuard = edit.stop ? `AND EXISTS(SELECT 1 FROM trip_stops WHERE id=? AND trip_id=trips.id AND title || '|' || item_ids=?)` : '';
+  const stopGuard = edit.stop ? `AND EXISTS(SELECT 1 FROM trip_stops WHERE id=? AND trip_id=trips.id AND ${stopRevision}=?)` : '';
   const statements = [db.prepare(`INSERT INTO plan_import(id,canonical,monitoring_start,monitoring_end,modified_at,item_rows)
     SELECT id,?,?,?,?,? FROM trips WHERE id=? AND canonical=? ${proposalGuard} ${stopGuard}`)
     .bind(canonical, new Date(first - 7 * dayMs).toISOString(), new Date(last).toISOString(), stamp, JSON.stringify(items),

@@ -1,4 +1,4 @@
-const capability = /^\/[A-Za-z0-9_-]{32}(?:\/trip(?:\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})?)?\/?$/;
+const capability = /^\/[A-Za-z0-9_-]{32}(?:\/plan|\/trip(?:\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})?)?\/?$/;
 const invitationPath = /^\/invite\/(?:trip|stay)$/;
 const invitationToken = /^#[A-Za-z0-9_-]{32}$/;
 

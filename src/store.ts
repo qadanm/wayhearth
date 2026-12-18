@@ -1,7 +1,7 @@
 import type { Audience, Localized, ManualMilestone, Revision, Seed } from './model.ts';
 
 export interface ItemVersion extends Revision { publicId: string }
-export interface TripStop { id: string; title: Localized; itemIds: string[] }
+export interface TripStop { id: string; title: Localized; itemIds: string[]; includeTripPlan?: boolean }
 export interface ResolvedTrip {
   stop?: TripStop;
   seed: Seed;
@@ -10,7 +10,7 @@ export interface ResolvedTrip {
   milestones: Record<string, ManualMilestone>;
 }
 
-interface TripRow { canonical: string; role: Audience; versions: string; milestones: string; stop_id?: string; stop_title?: string; stop_items?: string }
+interface TripRow { canonical: string; role: Audience; versions: string; milestones: string; stop_id?: string; stop_title?: string; stop_items?: string; stop_include_trip?: number }
 const latestMilestones = `(SELECT json_group_object(m.item_id, json_object('instant', m.actual_at, 'recordedAt', m.recorded_at))
   FROM manual_milestone_history m WHERE m.trip_id=t.id AND m.version=(SELECT MAX(version) FROM manual_milestone_history
     WHERE trip_id=t.id AND item_id=m.item_id)) AS milestones`;
@@ -26,12 +26,12 @@ export async function digest(value: string) {
 
 function decode(row: TripRow | null): ResolvedTrip | null {
   if (!row || (row.stop_id && (!row.stop_title || !row.stop_items))) return null;
-  const stop = row.stop_id ? { id: row.stop_id, title: JSON.parse(row.stop_title!), itemIds: JSON.parse(row.stop_items!) } : undefined;
+  const stop = row.stop_id ? decodeTripStop({ id: row.stop_id, title: row.stop_title!, item_ids: row.stop_items!, include_trip: row.stop_include_trip ?? 0 }) : undefined;
   return { seed: JSON.parse(row.canonical), role: row.role, versions: JSON.parse(row.versions), milestones: JSON.parse(row.milestones), ...(stop ? { stop } : {}) };
 }
 
 export async function resolveTrip(db: D1Database, token: string, now: Date): Promise<ResolvedTrip | null> {
-  const row = await db.prepare(`SELECT ${projectedColumns}, a.role, a.stop_id, s.title AS stop_title, s.item_ids AS stop_items
+  const row = await db.prepare(`SELECT ${projectedColumns}, a.role, a.stop_id, s.title AS stop_title, s.item_ids AS stop_items, s.include_trip AS stop_include_trip
     FROM audience_links a JOIN trips t ON t.id=a.trip_id
     LEFT JOIN trip_stops s ON s.id=a.stop_id AND s.trip_id=a.trip_id
     WHERE a.digest=? AND a.disabled_at IS NULL AND a.expires_at>?
@@ -39,10 +39,16 @@ export async function resolveTrip(db: D1Database, token: string, now: Date): Pro
   return decode(row);
 }
 
+export interface TripStopRow { id: string; title: string; item_ids: string; include_trip: number }
+
+export function decodeTripStop(row: TripStopRow): TripStop {
+  return { id: row.id, title: JSON.parse(row.title), itemIds: JSON.parse(row.item_ids), ...(row.include_trip === 1 ? { includeTripPlan: true } : {}) };
+}
+
 export async function loadTripStop(db: D1Database, tripId: string, stopId: string): Promise<TripStop | null> {
-  const row = await db.prepare('SELECT id,title,item_ids FROM trip_stops WHERE trip_id=? AND id=?')
-    .bind(tripId, stopId).first<{ id: string; title: string; item_ids: string }>();
-  return row ? { id: row.id, title: JSON.parse(row.title), itemIds: JSON.parse(row.item_ids) } : null;
+  const row = await db.prepare('SELECT id,title,item_ids,include_trip FROM trip_stops WHERE trip_id=? AND id=?')
+    .bind(tripId, stopId).first<TripStopRow>();
+  return row ? decodeTripStop(row) : null;
 }
 
 // This reads a trusted trip/role pair from a resolved stay membership, never request parameters.

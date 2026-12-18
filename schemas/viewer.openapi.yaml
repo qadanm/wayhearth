@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Wayhearth scoped viewer
-  version: 0.7.0
+  version: 0.8.0
   description: Read-only audience capabilities. Treat the entire path as a secret.
 paths:
   /{capability}/api/snapshot:
@@ -50,6 +50,15 @@ paths:
               schema: { type: string }
         "404":
           description: Link is unavailable or no optional calendar exists
+  /{capability}/plan/api/snapshot:
+    $ref: '#/paths/~1{capability}~1api~1snapshot'
+    description: Full itinerary for the same audience, available when the organizer attaches it to the pickup link.
+  /{capability}/plan/calendar.ics:
+    $ref: '#/paths/~1{capability}~1calendar.ics'
+    description: Calendar for the full itinerary attached to the pickup link.
+  /{capability}/plan/calendar/optional.ics:
+    $ref: '#/paths/~1{capability}~1calendar~1optional.ics'
+    description: Optional items for the full itinerary attached to the pickup link.
 components:
   parameters:
     Capability:

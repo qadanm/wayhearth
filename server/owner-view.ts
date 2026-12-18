@@ -12,7 +12,7 @@ import { brandIcon, brandIcons, brandIdentity, brandPicture, inviteImage } from 
 import { localDate } from '../src/dates.ts';
 import { resolveContent } from '../src/i18n/content.ts';
 import { localDateLabel, localTimeLabel } from '../src/i18n/format.ts';
-import { interactionCopy, interactionLocale } from '../src/i18n/trip-interaction.ts';
+import { interactionCopy, interactionLocale, interactionMessageLocale } from '../src/i18n/trip-interaction.ts';
 import { packPresentation } from '../src/i18n/runtime.ts';
 import { escapeHtml as escape, inlineText } from '../src/view.ts';
 import type { OwnerCopy } from './owner-copy.ts';
@@ -314,8 +314,10 @@ export function previewPage(view: OwnerView, csrf: string, preview: RecipientPre
     + hidden('preview', actionKey) + (preview.stopId ? hidden('stop', preview.stopId) : '') + label(copy.expires, 'expires', 'date', defaultExpiry) + `<p>${copy.expiresHelp}</p>` + submit(copy.confirm, 'issue', true));
   return shell(view, `${heading}<section><h2>${copy.scheduled}</h2>${events(preview.schedule, preview.data.timeZone, view)}</section>
     ${preview.optional.length ? `<section><h2>${copy.optional}</h2>${events(preview.optional, preview.data.timeZone, view)}</section>` : ''}
+    ${preview.linkedPlan ? `<details open><summary lang="${interactionMessageLocale(locale, 'linkedTripPlan')}">${escape(interactionCopy(locale).linkedTripPlan)}</summary>
+      ${events(preview.linkedPlan.items, preview.linkedPlan.timeZone, view)}${preview.linkedPlan.optional.length ? `<h2>${copy.optional}</h2>${events(preview.linkedPlan.optional, preview.linkedPlan.timeZone, view)}` : ''}</details>` : ''}
     ${home ? `<section><div class="owner-heading"><h2>${copy.home}</h2><a class="control" href="${escape(stayGuidePath(preview.id, locale))}">${escape(guideCopy(locale).editGuestGuide)}</a></div>${home.sections.length ? `<ul class="owner-list">${home.sections.map(section => `<li><div><strong>${escape(section.title)}</strong><p>${escape(section.body)}</p></div></li>`).join('')}</ul>` : `<p>${copy.noDetails}</p>`}</section>` : ''}
-    <section class="owner-share"><h2>${copy.choose}</h2><p>${copy.forwarding}</p>${preview.stopId ? `<p lang="${interactionLocale(locale)}">${escape(interactionCopy(locale).groupHelp)}</p>` : ''}${shareForm}</section>
+    <section class="owner-share"><h2>${copy.choose}</h2><p>${copy.forwarding}</p>${preview.stopId && (!('focus' in preview.data) || preview.data.focus !== 'pickup') ? `<p lang="${interactionLocale(locale)}">${escape(interactionCopy(locale).groupHelp)}</p>` : ''}${shareForm}</section>
     <details><summary>${copy.data}</summary><pre dir="ltr">${escape(JSON.stringify(preview.data, null, 2))}</pre></details>`, csrf);
 }
 
