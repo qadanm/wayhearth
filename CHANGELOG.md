@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.1
+
+- Keep connection and refresh messages visible even when a shared itinerary has no upcoming action to feature.
+
 ## 0.9.0
 
 - Put the recipient’s own plans first. Link their upcoming flight to its pickup, and keep travel shared for reference in the itinerary without treating it as their next action or their availability.

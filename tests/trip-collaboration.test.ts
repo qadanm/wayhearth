@@ -78,7 +78,7 @@ test('a recipient sees their own flight and pickup first, with the host’s trav
     await importPlan(database.sql, validated, now);
     const links = await issueLinks(database.sql, seed.trip.id, [...family,'traveler','friends'], origin, new Date('2028-05-25T00:00:00Z'), now);
     const load = (url: string, clock = now) => createApplication({database, now:clock})(new Request(url));
-    const hero = (html: string) => html.match(/<section class="next-region"[^]*?<\/section>/)?.[0] ?? '';
+    const hero = (html: string) => html.match(/<section class="next-region[^"]*"[^]*?<\/section>/)?.[0] ?? '';
     for (const role of family) {
       const snapshot = await (await load(links[role]+'/api/snapshot')).json() as TripSnapshot;
       const inbound = snapshot.items.find(item => item.flight?.number === 'AS708');
@@ -96,6 +96,7 @@ test('a recipient sees their own flight and pickup first, with the host’s trav
       assert.match(hero(arriving),/Meet inside arrivals/);
       const after = await (await load(links[role],new Date('2028-05-22T12:00:00Z'))).text();
       assert.doesNotMatch(hero(after),/Next up|Free all day|No more plans today/);
+      assert.match(hero(after),/class="next-region next-region-empty"\s+id="next"[^]*?data-global-message/);
     }
     const traveler = await (await load(links.traveler)).text();
     assert.match(hero(traveler),/AS707/);

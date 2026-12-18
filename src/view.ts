@@ -322,7 +322,7 @@ function hero(model: TripSnapshot, item: PublicItem | undefined, links: TripLink
       <span><span data-reply-jump-label lang="${interactionMessageLocale(model.locale, label)}">${escapeHtml(interaction[label])}</span>${target.id !== item?.id ? `<span class="hero-reply-context">${inlineText(target.title, model.locale, target.textLanguages?.title)}</span>` : ''}</span>${icon("next")}</a>
       ${item ? `<noscript><a class="hero-jump" href="#day-${item.date}">${copy.viewDay}${icon("next")}</a></noscript>` : ''}` : '';
   const showHero = Boolean(item || replyAction || model.phase === 'after');
-  return `<section class="next-region" ${showHero ? 'aria-labelledby="next-label"' : 'hidden'} id="next">
+  return `<section class="next-region${showHero ? '' : ' next-region-empty'}" ${showHero ? 'aria-labelledby="next-label"' : ''} id="next">
     ${showHero ? heroPanel(model, item, day => `#day-${day}`, { replyAction, showStatus: Boolean(item?.status?.source), focusedLinks: true }) : ''}
     <p class="notice" data-network hidden></p>
     <p class="sr-only" role="status" data-global-message></p>
