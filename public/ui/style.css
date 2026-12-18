@@ -297,6 +297,8 @@ svg { display: block; flex: none; width: 1.25rem; height: 1.25rem; }
 .item-body { min-inline-size: 0; }
 .item-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .65rem; }
 .item-heading h4 { font-weight: 730; }
+.item-context { color: var(--muted); font-size: .85rem; }
+.timeline-item:focus-visible { outline: 2px solid var(--green); outline-offset: .2rem; }
 
 .item-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: .12rem .5rem; color: var(--muted); margin-block-start: .22rem; }
 .item-meta time { font-weight: 650; }

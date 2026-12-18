@@ -9,9 +9,10 @@ import { openDatabase } from '../server/database.ts';
 import { createOwner } from '../server/owner.ts';
 import { createApplication } from '../server/server.ts';
 import { starter } from '../server/owner-records.ts';
-import { importPlan } from '../scripts/plan-ops.ts';
+import { importPlan, issueLinks } from '../scripts/plan-ops.ts';
 import type { Seed, SeedEvent, TripSnapshot } from '../src/model.ts';
 import { localClockInstant } from '../src/trip-collaboration.ts';
+import { validateSeed } from '../src/seed.ts';
 
 const origin = 'https://example.test';
 const now = new Date('2028-05-20T15:00:00Z');
@@ -42,6 +43,67 @@ test('local wall clock validation rejects DST gaps and ambiguous times', () => {
   assert.equal(localClockInstant('2028-03-12T02:30','America/Los_Angeles'), null);
   assert.equal(localClockInstant('2028-11-05T01:30','America/Los_Angeles'), null);
   assert.equal(localClockInstant('2028-05-20T18:00','America/Los_Angeles'), '2028-05-21T01:00:00.000Z');
+});
+
+test('a recipient sees their own flight and pickup first, with the host’s travel retained for reference', async () => {
+  const database = openDatabase(':memory:');
+  try {
+    database.migrate();
+    const seed = starter('trip', { start:'2028-05-20', end:'2028-05-22', zone:'Etc/UTC', titleEn:'Coastal weekend' }, now, modules, locales).data as Seed;
+    const family = ['mom', 'sister'] as const;
+    seed.trip.destinationAirport = 'PDX';
+    seed.trip.freeDaysTogether = ['2028-05-20', '2028-05-22'];
+    seed.airports = { SJC:{ city:'San José', cityLabel:display('San José'), timeZone:'Etc/UTC' },
+      YYZ:{ city:'Toronto', cityLabel:display('Toronto'), timeZone:'America/Toronto' }, PDX:{ city:'Portland', timeZone:'Etc/UTC' } };
+    seed.flights = [{ id:'host-flight', flightNumber:'AS707', airline:'Example Air', origin:'SJC', destination:'PDX',
+      scheduledDeparture:'2028-05-20T16:00:00Z', scheduledArrival:'2028-05-20T17:30:00Z', departureLocalDate:'2028-05-20',
+      departureTimeZone:'Etc/UTC', arrivalTimeZone:'Etc/UTC', scheduledDurationMinutes:90, visibility:[...family,'traveler'],
+      contextFor:[...family], contextTitle:display('The hosts arrive in Portland') }, {
+      id:'family-flight', flightNumber:'AS708', airline:'Example Air', origin:'YYZ', destination:'PDX',
+      scheduledDeparture:'2028-05-21T09:00:00-04:00', scheduledArrival:'2028-05-21T18:00:00Z', departureLocalDate:'2028-05-21',
+      departureTimeZone:'America/Toronto', arrivalTimeZone:'Etc/UTC', scheduledDurationMinutes:300, visibility:[...family], contextFor:[],
+    }];
+    const freeDay = (date: string, end: string, contextFor?: SeedEvent['contextFor']): SeedEvent => ({
+      ...event('free-' + date,'16:00','17:00',[...family,'friends']), kind:'availability', allDay:true, endDateExclusive:true, start:date, end, contextFor,
+    });
+    seed.events = [freeDay('2028-05-20','2028-05-21',[...family]), freeDay('2028-05-22','2028-05-23'), {
+      ...event('family-meet','18:30','19:30',[...family]), kind:'pickup', title:display('Meet inside arrivals'),
+      start:'2028-05-21T18:30:00Z', end:'2028-05-21T19:30:00Z', confidence:'estimate',
+      dependsOn:['family-flight'], estimateWindowMinutesAfterArrival:[30,90],
+    }, event('meet','20:00','21:00',['friends'])];
+    const invalid = structuredClone(seed);
+    invalid.flights[0].contextFor = ['self'];
+    assert.throws(() => validateSeed(invalid), /Context audiences must be visible/);
+    const validated = validateSeed(seed);
+    await importPlan(database.sql, validated, now);
+    const links = await issueLinks(database.sql, seed.trip.id, [...family,'traveler','friends'], origin, new Date('2028-05-25T00:00:00Z'), now);
+    const load = (url: string, clock = now) => createApplication({database, now:clock})(new Request(url));
+    const hero = (html: string) => html.match(/<section class="next-region"[^]*?<\/section>/)?.[0] ?? '';
+    for (const role of family) {
+      const snapshot = await (await load(links[role]+'/api/snapshot')).json() as TripSnapshot;
+      const inbound = snapshot.items.find(item => item.flight?.number === 'AS708');
+      const pickup = snapshot.items.find(item => item.kind === 'pickup');
+      assert.ok(inbound && pickup && inbound.relatedPickupId === pickup.id);
+      const reference = snapshot.items.find(item=>item.title==='The hosts arrive in Portland');
+      assert.ok(reference?.contextOnly && !reference.flight);
+      assert.deepEqual(snapshot.freeDates,['2028-05-22']);
+      const before = await (await load(links[role])).text();
+      assert.match(hero(before),/Flight and pickup[^]*?AS708[^]*?9:00[^]*?YYZ/);
+      assert.ok(hero(before).includes(`#item-${pickup.id}`));
+      assert.doesNotMatch(hero(before),/hosts arrive|Live status unavailable/);
+      assert.match(before,/The hosts arrive in Portland[^]*?For reference/);
+      const arriving = await (await load(links[role],new Date('2028-05-21T18:40:00Z'))).text();
+      assert.match(hero(arriving),/Meet inside arrivals/);
+      const after = await (await load(links[role],new Date('2028-05-22T12:00:00Z'))).text();
+      assert.doesNotMatch(hero(after),/Next up|Free all day|No more plans today/);
+    }
+    const traveler = await (await load(links.traveler)).text();
+    assert.match(hero(traveler),/AS707/);
+    assert.doesNotMatch(traveler,/AS708|Meet inside arrivals/);
+    const friends = await (await load(links.friends)).text();
+    assert.match(friends, /overview-next[^]*?Dinner by the pier/);
+    assert.doesNotMatch(friends,/AS708|Meet inside arrivals/);
+  } finally { database.close(); }
 });
 
 test('separate pickup invitations share the same flight and pickup while keeping the rest of the trip private', async () => {

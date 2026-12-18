@@ -14,7 +14,7 @@ import { resolveContent } from '../src/i18n/content.ts';
 import { localDateLabel, localTimeLabel } from '../src/i18n/format.ts';
 import { interactionCopy, interactionLocale, interactionMessageLocale } from '../src/i18n/trip-interaction.ts';
 import { packPresentation } from '../src/i18n/runtime.ts';
-import { escapeHtml as escape, inlineText } from '../src/view.ts';
+import { escapeHtml as escape, inlineText, nextItem } from '../src/view.ts';
 import type { OwnerCopy } from './owner-copy.ts';
 import type { organizerToday } from './owner-trip.ts';
 import { translationField } from './owner-records.ts';
@@ -300,6 +300,7 @@ function dayOrClock(item: PublicItem, timeZone: string, locale: Locale) {
 function events(items: PublicItem[], timeZone: string, view: OwnerView) {
   const { copy, locale } = view;
   return items.length ? `<ul class="owner-list">${items.map((item) => `<li><div><strong>${inlineText(item.title, locale)}</strong><p>${inlineText(dayOrClock(item, timeZone, locale), locale)}</p>
+  ${item.contextOnly ? `<p lang="${interactionMessageLocale(locale, 'tripContext')}">${escape(interactionCopy(locale).tripContext)}</p>` : ''}
   ${item.description ? `<p>${inlineText(item.description, locale)}</p>` : ''}${item.location ? `<p>${inlineText(item.location, locale)}</p>` : ''}</div></li>`).join('')}</ul>` : `<p>${copy.noEvents}</p>`;
 }
 
@@ -308,11 +309,13 @@ export function previewPage(view: OwnerView, csrf: string, preview: RecipientPre
   const home = 'home' in preview.data ? preview.data.home : undefined;
   const audienceLabel = preview.role === 'friends' ? interactionCopy(locale).friends
     : 'greeting' in preview.data ? preview.data.greeting : preview.data.displayName;
+  const fullTrip = 'focus' in preview.data && !preview.stopId ? preview.data : undefined;
+  const next = fullTrip ? nextItem(fullTrip) : undefined;
   const back = preview.kind === 'trip' ? `/owner/trip?kind=trip&amp;id=${encodeURIComponent(preview.id)}` : '/owner';
   const heading = `<a class="owner-back" href="${back}">${preview.kind === 'trip' ? escape(interactionCopy(locale).backToTrip) : copy.back}</a><h1>${copy.scopedPreview}</h1><p class="owner-preview-title">${inlineText(preview.heading, locale)}</p><p>${inlineText(audienceLabel, locale)}</p>`;
   const shareForm = form(csrf, hidden('kind', preview.kind) + hidden('id', preview.id) + hidden('role', preview.role ?? '')
     + hidden('preview', actionKey) + (preview.stopId ? hidden('stop', preview.stopId) : '') + label(copy.expires, 'expires', 'date', defaultExpiry) + `<p>${copy.expiresHelp}</p>` + submit(copy.confirm, 'issue', true));
-  return shell(view, `${heading}<section><h2>${copy.scheduled}</h2>${events(preview.schedule, preview.data.timeZone, view)}</section>
+  return shell(view, `${heading}${next ? `<section><h2 lang="${interactionMessageLocale(locale, 'upNext')}">${escape(interactionCopy(locale).upNext)}</h2>${events([next], preview.data.timeZone, view)}</section>` : ''}<section><h2>${copy.scheduled}</h2>${events(preview.schedule, preview.data.timeZone, view)}</section>
     ${preview.optional.length ? `<section><h2>${copy.optional}</h2>${events(preview.optional, preview.data.timeZone, view)}</section>` : ''}
     ${preview.linkedPlan ? `<details open><summary lang="${interactionMessageLocale(locale, 'linkedTripPlan')}">${escape(interactionCopy(locale).linkedTripPlan)}</summary>
       ${events(preview.linkedPlan.items, preview.linkedPlan.timeZone, view)}${preview.linkedPlan.optional.length ? `<h2>${copy.optional}</h2>${events(preview.linkedPlan.optional, preview.linkedPlan.timeZone, view)}` : ''}</details>` : ''}

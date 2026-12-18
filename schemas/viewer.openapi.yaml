@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Wayhearth scoped viewer
-  version: 0.8.0
+  version: 0.9.0
   description: Read-only audience capabilities. Treat the entire path as a secret.
 paths:
   /{capability}/api/snapshot:
@@ -99,3 +99,9 @@ components:
         allDay: { type: boolean }
         kind: { type: string }
         confidence: { type: string }
+        contextOnly:
+          type: boolean
+          description: Visible for reference in this audience’s itinerary.
+        relatedPickupId:
+          type: string
+          description: The public ID of a pickup in the same scope that depends on this flight.

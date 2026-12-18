@@ -16,6 +16,8 @@ interface Scope {
 }
 
 export interface SeedFlight extends Scope {
+  contextFor?: Audience[];
+  contextTitle?: Localized;
   id: string;
   flightNumber: string;
   operatingFlightNumber?: string;
@@ -36,6 +38,7 @@ export interface SeedFlight extends Scope {
 }
 
 export interface SeedEvent extends Scope {
+  contextFor?: Audience[];
   id: string;
   kind: EventKind;
   title: Localized;
@@ -162,6 +165,8 @@ export interface PublicItem {
   start: string;
   end: string | null;
   allDay: boolean;
+  contextOnly?: true;
+  relatedPickupId?: string;
   confidence: Confidence | 'scheduled';
   status?: PublicStatus;
   flight?: PublicFlight;

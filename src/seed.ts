@@ -26,6 +26,7 @@ const safeExternal = z.url({ protocol: /^https$/ }).refine((value) => {
   return !url.username && !url.password && !url.search && !url.hash;
 }, 'Use a public HTTPS route without credentials or query parameters');
 const scope = { visibility: z.array(z.enum(audiences)).min(1), optionalFor: z.array(z.enum(audiences)).optional() };
+const contextFor = z.array(z.enum(audiences)).max(audiences.length).optional();
 const seedSchema = (authored?: AuthoredLocales) => {
   const localized = authoredPublicCopy(publicText(2000), authored);
   return z.object({
@@ -45,7 +46,7 @@ const seedSchema = (authored?: AuthoredLocales) => {
       airline: publicText(100), origin: airport, destination: airport, scheduledDeparture: instant, scheduledArrival: instant,
       departureTimeZone: zone, arrivalTimeZone: zone, departureLocalDate: date, scheduledDurationMinutes: positiveMinutes,
       scheduledAircraft: publicText(100).optional(), arrivalTerminal: publicText(120).optional(), departureTerminal: publicText(120).optional(),
-      arrivalTerminalLabel: localized.optional(), departureTerminalLabel: localized.optional(), ...scope,
+      arrivalTerminalLabel: localized.optional(), departureTerminalLabel: localized.optional(), ...scope, contextFor, contextTitle: localized.optional(),
     })).max(100),
     events: z.array(z.object({
       id, kind: z.enum(eventKinds), title: localized, description: localized.optional(),
@@ -56,7 +57,7 @@ const seedSchema = (authored?: AuthoredLocales) => {
       estimateDriveMinutes: positiveMinutes.optional(), fallbackDrivingMinutes: positiveMinutes.optional(),
       trafficRoute: z.enum(['PDX-SEA', 'SEA-PDX']).optional(),
       subjectToAuthorization: z.boolean().optional(), approvedHours: z.number().positive().max(24).optional(),
-      canceled: z.boolean().optional(), links: z.array(z.object({ label: localized, url: safeExternal })).max(6).optional(), ...scope,
+      canceled: z.boolean().optional(), links: z.array(z.object({ label: localized, url: safeExternal })).max(6).optional(), ...scope, contextFor,
     })).max(350),
   });
 };
@@ -132,6 +133,10 @@ export function validateSeed(input: unknown, options?: TripImportOptions): Seed 
   }
   for (const entity of entities) {
     assert(distinct(entity.visibility) && distinct(entity.optionalFor ?? []) && entity.optionalFor?.every((role) => entity.visibility.includes(role)) !== false, 'Optional audience must also have visibility');
+  }
+  for (const { visibility, contextFor, optionalFor } of [...events, ...flights]) {
+    assert(distinct(contextFor ?? []) && contextFor?.every(role => visibility.includes(role) && !optionalFor?.includes(role)) !== false,
+      'Context audiences must be visible, distinct, and outside the optional audience');
   }
   for (const flight of flights) {
     assert(!flight.arrivalTerminal || checkLabel(publicTerminal(flight.arrivalTerminal, flight.arrivalTerminalLabel)), 'Provide arrivalTerminalLabel in each required language');

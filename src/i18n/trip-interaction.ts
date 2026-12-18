@@ -31,12 +31,13 @@ export const tripInteraction = {
     chooseAudience: 'Visible to', chooseStop: 'Include in a stop (optional)', none: 'None',
     tripSettingsAndLinks: 'Trip settings and full-trip links', backToTrip: 'Back to trip',
     linkedTripPlan: 'See the full itinerary', includeTripPlan: 'Also give this audience access to its full itinerary',
+    tripContext: 'For reference', pickupDetails: 'Pickup details', flightDetails: 'Flight details', flightAndPickup: 'Flight and pickup',
     replyToPlan: 'Reply to plan', viewReply: 'View your reply', replyToUpdatedPlan: 'Reply to the new time',
     nextOpenTime: 'Next free time in this plan', guestGoing: 'Going', guestDeclined: 'Can’t make it',
   },
 } as const;
 
-const refinementKeys = new Set(['tripSettingsAndLinks', 'backToTrip', 'replyToPlan', 'viewReply', 'replyToUpdatedPlan', 'nextOpenTime', 'guestGoing', 'guestDeclined', 'linkedTripPlan', 'includeTripPlan']);
+const refinementKeys = new Set(['tripSettingsAndLinks', 'backToTrip', 'replyToPlan', 'viewReply', 'replyToUpdatedPlan', 'nextOpenTime', 'guestGoing', 'guestDeclined', 'linkedTripPlan', 'includeTripPlan', 'tripContext', 'pickupDetails', 'flightDetails', 'flightAndPickup']);
 
 export function interactionCopy(locale: string) {
   const reference = tripInteraction.en;
