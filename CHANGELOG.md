@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.0
+
+- Share an airport pickup as a focused, personalized link. Put the meeting steps first and show flight status and the pickup window separately. Links that share the same incoming flight and pickup reflect the same changes.
+
 ## 0.6.0
 
 - Open trip and stay chat invitations with integrated artwork, a single opening action, and language choices that keep the same invitation.

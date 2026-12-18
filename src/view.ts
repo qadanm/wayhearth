@@ -577,9 +577,56 @@ function tripOverview(model: TripSnapshot, items: PublicItem[], next: PublicItem
   </div>`;
 }
 
+function renderPickup(model: TripSnapshot, pickup: PublicItem, flight: PublicItem, links: TripLinks, origin?: string, installation?: InstallationConfig) {
+  const { locale, timeZone } = model;
+  const copy = uiCopy(locale);
+  const inbound = flight.flight!;
+  const observation = flight.status;
+  const disrupted = observation?.state === 'cancelled' || observation?.state === 'diverted';
+  const usable = !disrupted && observation?.freshness !== 'stale';
+  const reported = usable ? observation?.actualArrival : undefined;
+  const estimated = usable ? observation?.estimatedArrival : undefined;
+  const arrival = reported ?? estimated ?? inbound.scheduledArrival;
+  const arrivalLabel = reported ? copy.actualArrival : estimated ? copy.arrivalEstimate : copy.scheduledArrival;
+  const zoneName = new Intl.DateTimeFormat(locale, { timeZone, timeZoneName: 'longGeneric' })
+    .formatToParts(new Date(model.now)).find(part => part.type === 'timeZoneName')?.value ?? timeZone;
+  const timeChangedDay = localDate(arrival, inbound.arrivalTimeZone) !== pickup.date;
+  const pickupTiming = pickup.calendar.canceled || disrupted && pickup.status?.state !== 'confirmed' ? copy.uncertain : itemWhen(pickup, model);
+  const body = `<main class="frame pickup-page" id="itinerary" tabindex="-1">
+    <div class="shared-cover pickup-cover">${shareScene('trips', 'shared-cover-scene', installation)}<div class="shared-cover-copy">
+      <h1>${inlineText(model.title, locale, model.textLanguages?.title)}</h1>
+      <p class="trip-dates">${icon('calendar')}<span><time datetime="${pickup.date}">${escapeHtml(dayLabel(pickup.date, locale))}</time> · ${inlineText(zoneName, locale)}</span></p>
+    </div></div>
+    <section class="pickup-plan" aria-labelledby="pickup-title">
+      <h2 id="pickup-title">${inlineText(pickup.title, locale, pickup.textLanguages?.title)}</h2>
+      ${pickup.location ? `<p class="pickup-location">${icon('pickup')}${inlineText(pickup.location, locale)}</p>` : ''}
+      ${pickup.description ? `<p class="pickup-instructions">${inlineText(pickup.description, locale, pickup.textLanguages?.description)}</p>` : ''}
+      <p class="pickup-time">${icon('clock')}<span>${pickupTiming}</span>${flag(pickup, copy)}</p>
+      ${pickup.links?.length ? `<div class="pickup-links">${pickup.links.map(link => external(link.label, link.url)).join('')}</div>` : ''}
+    </section>
+    <section class="pickup-flight" aria-labelledby="pickup-flight-title">
+      <div><h2 id="pickup-flight-title">${icon('flight')}${arrivalLabel}</h2>
+        <p>${timeChangedDay ? renderDateTime(arrival, inbound.arrivalTimeZone, locale) : renderTime(arrival, inbound.arrivalTimeZone, locale)} · ${isolated(inbound.number)}</p>
+      </div>
+      ${observation?.state !== 'scheduled' || model.live.state === 'unavailable' ? `<p class="pickup-flight-status">
+        ${observation?.state !== 'scheduled' ? flag(flight, copy) : ''}${model.live.state === 'unavailable' ? `<span>${copy.liveUnavailable}</span>` : ''}</p>` : ''}
+      <div class="pickup-links">
+        ${inbound.officialUrl ? external(copy.airStatus, inbound.officialUrl) : ''}
+        <button type="button" id="refresh-button" class="tool-button" data-refresh data-js-only hidden>${icon('refresh')}${copy.refresh}</button>
+      </div>
+      <p class="notice" data-network hidden></p><p class="sr-only" role="status" data-global-message></p>
+    </section>
+    ${tools(model, links, installation)}
+  </main>`;
+  return documentPage(locale, links.page, `data-revision="${escapeHtml(model.revision)}" data-today="${model.today}" data-next="${escapeHtml(pickup.id)}" data-checked="${escapeHtml(model.live.lastChecked ?? '')}" data-live="${model.live.state}" data-snapshot="${safeLink(links.snapshot)}" data-available="true" data-watch-trip`, body, true, origin, installation);
+}
+
 export function renderTrip(model: TripSnapshot, links: TripLinks, origin?: string, installation?: InstallationConfig, replies?: TripReplyView): string {
   const copy = uiCopy(model.locale);
   const items = replies ? model.items : mainItems(model);
+  const pickup = model.focus === 'pickup' && items.length === 2 && !model.optional.length && items.find(item => item.kind === 'pickup');
+  const inbound = pickup && items.find(item => item.flight);
+  if (pickup && inbound) return renderPickup(model, pickup, inbound, links, origin, installation);
   const overview = model.focus === 'availability' && !links.stayPage && !replies;
   const next = model.phase === "after" ? undefined : nextItem(model, overview ? items.filter(item => item.kind !== 'remote_work' && item.kind !== 'availability') : items);
   const tripDate = (date: string) => dateLabel(date, model.locale, "short");

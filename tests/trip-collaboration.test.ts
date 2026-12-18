@@ -44,6 +44,73 @@ test('local wall clock validation rejects DST gaps and ambiguous times', () => {
   assert.equal(localClockInstant('2028-05-20T18:00','America/Los_Angeles'), '2028-05-21T01:00:00.000Z');
 });
 
+test('separate pickup invitations share the same flight and pickup while keeping the rest of the trip private', async () => {
+  const folder = await mkdtemp(join(tmpdir(), 'wayhearth-pickup-test-'));
+  const database = openDatabase(join(folder, 'instance.sqlite'));
+  try {
+    database.migrate();
+    const seed = starter('trip', { start:'2028-05-20', end:'2028-05-22', zone:'Etc/UTC', titleEn:'Private weekend' }, now, modules, locales).data as Seed;
+    seed.airports = { SJC:{ city:'San José', cityLabel:display('San José'), timeZone:'Etc/UTC' }, PDX:{ city:'Portland', timeZone:'Etc/UTC' } };
+    seed.flights = [{ id:'sample-flight', flightNumber:'AS707', airline:'Alaska Airlines', origin:'SJC', destination:'PDX',
+      scheduledDeparture:'2028-05-20T16:00:00Z', scheduledArrival:'2028-05-20T17:30:00Z',
+      departureLocalDate:'2028-05-20', departureTimeZone:'Etc/UTC', arrivalTimeZone:'Etc/UTC',
+      scheduledDurationMinutes:90, visibility:['mom','sister'] }];
+    seed.events = [{ ...event('airport-ride','18:00','19:00',['mom','sister']), kind:'pickup', title:display('Meet at Arrivals'),
+      description:display('Text your host from the curb after collecting your bags.'), confidence:'estimate',
+      dependsOn:['sample-flight'], estimateWindowMinutesAfterArrival:[30,90] }, event('private-plan','20:00','21:00',['mom','sister'])];
+    await importPlan(database.sql, seed, now);
+    const key = randomBytes(32).toString('base64url');
+    const owner = createOwner({ ...database, modules, origin, now: () => now, bootstrapToken:key });
+    const viewer = createApplication({ database, owner, now });
+    const signed = await viewer(new Request(origin+'/owner/v1',{method:'POST',headers:jsonHeaders,body:JSON.stringify({action:'sign-in',key})}));
+    const auth = cookie(signed);
+    const { csrf } = await signed.json() as {csrf:string};
+    const host = (action: string, fields: Record<string,string>) => viewer(new Request(origin+'/owner/v1',{
+      method:'POST', headers:{...jsonHeaders,Cookie:auth}, body:JSON.stringify({action,csrf,kind:'trip',id:seed.trip.id,...fields}),
+    }));
+    const review = await host('validate',{content:JSON.stringify(seed)});
+    assert.equal(review.status,200);
+    const {version} = await review.json() as {version:string};
+    const invitations = [];
+    for (const [role,name] of [['mom','Robin'],['sister','Taylor']] as const) {
+      const saved = await host('save-stop',{version,stopTitleEn:`${name}, see you at the airport`,items:JSON.stringify(['sample-flight','airport-ride'])});
+      assert.equal(saved.status,201);
+      const {stop} = await saved.json() as {stop:string};
+      const {preview,data} = await (await host('preview',{role,stop})).json() as {preview:string;data:TripSnapshot};
+      assert.equal(data.focus,'pickup');
+      assert.equal(data.items.length,2);
+      const issue = await host('issue',{role,stop,preview,expires:'2028-05-28'});
+      assert.equal(issue.status,201);
+      invitations.push({ name, ...await issue.json() as {link:string;invitation:string} });
+    }
+    for (const {name,link,invitation} of invitations) {
+      const publicHtml = await (await viewer(new Request(invitation))).text();
+      assert.doesNotMatch(publicHtml,/Robin|Taylor|AS707/);
+      const page = await viewer(new Request(link));
+      const html = await page.text();
+      assert.match(html,new RegExp(`${name}, see you at the airport`));
+      assert.equal(page.headers.get('Set-Cookie'),null);
+      assert.match(html,/Meet at Arrivals[^]*?collecting your bags[^]*?Scheduled arrival/);
+      assert.match(html,/data-watch-trip/);
+      assert.doesNotMatch(html,/private-plan|data-reply-api|data-trip-reply/);
+    }
+    const before = await Promise.all(invitations.map(async ({link}) => (await viewer(new Request(link+'/api/snapshot'))).json() as Promise<TripSnapshot>));
+    seed.flights[0].scheduledDeparture = '2028-05-20T17:00:00Z';
+    seed.flights[0].scheduledArrival = '2028-05-20T18:30:00Z';
+    await importPlan(database.sql, seed, new Date(+now+60_000));
+    const after = await Promise.all(invitations.map(async ({link}) => (await viewer(new Request(link+'/api/snapshot'))).json() as Promise<TripSnapshot>));
+    for (const [index,snapshot] of after.entries()) {
+      assert.notEqual(snapshot.revision,before[index].revision);
+      assert.equal(snapshot.items.find(item=>item.flight)?.flight?.scheduledArrival,'2028-05-20T18:30:00.000Z');
+      assert.equal(snapshot.items.find(item=>item.kind==='pickup')?.estimate?.start,'2028-05-20T19:00:00.000Z');
+      assert.deepEqual(snapshot.items.map(item=>item.id).sort(),before[index].items.map(item=>item.id).sort());
+    }
+  } finally {
+    database.close();
+    await rm(folder,{recursive:true,force:true});
+  }
+});
+
 test('stop invitations project each audience, collect independent replies, and publish an approved change on the same link', async () => {
   const folder = await mkdtemp(join(tmpdir(), 'wayhearth-stop-test-'));
   const database = openDatabase(join(folder, 'instance.sqlite'));

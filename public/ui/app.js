@@ -285,7 +285,7 @@ function refreshOnReturn() {
   if (shell.dataset.available === "true" && document.visibilityState === "visible" && Date.now() - lastCheck >= refreshInterval) void update();
 }
 document.addEventListener("visibilitychange", refreshOnReturn);
-if (shell.dataset.replyApi) setInterval(refreshOnReturn, refreshInterval);
+if (shell.dataset.replyApi || shell.hasAttribute('data-watch-trip')) setInterval(refreshOnReturn, refreshInterval);
 window.addEventListener("pageshow", event => { if (event.persisted) refreshOnReturn(); });
 window.addEventListener("hashchange", () => showTarget());
 window.addEventListener("online", () => { if (shell.dataset.available === "true") void update(); });
