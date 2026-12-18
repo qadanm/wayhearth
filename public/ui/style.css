@@ -189,6 +189,8 @@ svg { display: block; flex: none; width: 1.25rem; height: 1.25rem; }
 .primary { display: contents; }
 .secondary { display: contents; }
 .next-region { order: 1; }
+.next-region-empty { display: contents; }
+.next-region-empty > [data-network] { order: 1; }
 .availability { order: 2; }
 .itinerary { order: 3; }
 .optional { order: 4; }
