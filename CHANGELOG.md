@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.2
+
+- Expose the stay date as a single semantic time element for assistive technology.
+
 ## 0.10.1
 
 - Keep mobile travel date ranges compact over New Year and show pickup instructions above the full-itinerary link until the pickup is over.

@@ -200,7 +200,7 @@ function today(model: StaySnapshot, links: StayLinks, copy: Copy, installation?:
   const arrivalDate = phase === 'before' || phase === 'arrival';
   const leadDate = arrivalDate ? model.startDate : model.today;
   const cover = shareScene(phase === 'away' ? 'trips' : 'guest', 'shared-cover-scene', installation);
-  return `<div class="guest-heading guest-today-heading shared-cover">${cover}<div class="shared-cover-copy"><h1>${inlineText(model.title || copy.title, locale, model.textLanguages?.title)}</h1>${dateFact(arrivalDate ? interactionText(locale, 'yourArrival') : e(uiCopy(locale).today), `<time datetime="${leadDate}">${dateTime(leadDate, locale)}</time>`)}${area ? `<p class="guest-date-area">${inlineText(area, locale, model.textLanguages?.area)}</p>` : ''}
+  return `<div class="guest-heading guest-today-heading shared-cover">${cover}<div class="shared-cover-copy"><h1>${inlineText(model.title || copy.title, locale, model.textLanguages?.title)}</h1>${dateFact(arrivalDate ? interactionText(locale, 'yourArrival') : e(uiCopy(locale).today), dateTime(leadDate, locale))}${area ? `<p class="guest-date-area">${inlineText(area, locale, model.textLanguages?.area)}</p>` : ''}
     <p>${mixed(headingDetail, locale)}</p></div></div>
     <div class="guest-today-layout guest-today-stack"><div class="guest-today-main">
       <div data-guest-today-fallback${spotlight ? ' hidden' : ''}>${primary}</div>
