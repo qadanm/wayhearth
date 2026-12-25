@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.3
+
+- Add tap-to-call and tap-to-email links to private host contact and emergency sections, with the actual contact destination visible.
+
 ## 0.10.2
 
 - Expose the stay date as a single semantic time element for assistive technology.

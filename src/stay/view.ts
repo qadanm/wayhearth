@@ -35,6 +35,16 @@ function externalLink(url: string, label: string, cssClass = '') {
   return target ? `<a ${cssClass ? `class="${cssClass}"` : ''} href="${target}" rel="noreferrer noopener">${e(label)}${icon('source')}</a>` : '';
 }
 
+function privateContactLink(url: string, label: string) {
+  const phone = /^tel:(\+1)([2-9]\d{2})(\d{3})(\d{4})$/.exec(url);
+  const email = /^mailto:([A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,})$/i.exec(url);
+  if (phone || email) {
+    const address = phone ? `${phone[1]} ${phone[2]} ${phone[3]} ${phone[4]}` : email![1];
+    return `<a class="guest-text-link" href="${e(url)}">${e(label)} · <bdi dir="ltr">${e(address)}</bdi></a>`;
+  }
+  return externalLink(url, label, 'guest-text-link');
+}
+
 function localizedPath(path: string, locale: Locale, hash = '') {
   const clean = path.split(/[?#]/, 1)[0];
   if (!clean.startsWith('/') || clean.startsWith('//')) return '#';
@@ -98,8 +108,7 @@ function phaseTrip(model: StaySnapshot): TripSnapshot | undefined {
 function hostContact(model: StaySnapshot, copy: Copy) {
   const contact = model.home.hostContact;
   if (!contact) return `<p>${copy.contact}</p>`;
-  if (/^tel:\+1[2-9]\d{9}$/.test(contact.url)) return `<a class="guest-text-link" href="${e(contact.url)}">${e(contact.label)}</a>`;
-  return externalLink(contact.url, contact.label, 'guest-text-link') || `<p>${copy.contact}</p>`;
+  return privateContactLink(contact.url, contact.label) || `<p>${copy.contact}</p>`;
 }
 
 function activityUrl(links: StayLinks, item: ActivityView, locale: Locale) {
@@ -365,7 +374,7 @@ function home(model: StaySnapshot, links: StayLinks, copy: Copy, installation?: 
   const labels = guideCopy(model.locale);
   const sectionHtml = (section: typeof sections[number]) => `<p>${inlineText(section.body, model.locale, section.textLanguages?.body)}</p>${section.steps?.length ? `<ol class="guest-guide-steps">${section.steps.map((step, index) =>
     `<li><figure>${step.photo ? `<img src="${e(links.home)}/photos/${section.key}/${index}" alt="" loading="lazy" decoding="async">` : ''}<figcaption>${inlineText(step.text, model.locale, step.locale)}</figcaption></figure></li>`,
-  ).join('')}</ol>` : ''}${section.links?.length ? `<div class="guest-actions">${section.links.map(link => externalLink(link.url, link.label, 'guest-text-link')).join('')}</div>` : ''}`;
+  ).join('')}</ol>` : ''}${section.links?.length ? `<div class="guest-actions">${section.links.map(link => ['hostContact', 'emergencyAndExit'].includes(section.key) ? privateContactLink(link.url, link.label) : externalLink(link.url, link.label, 'guest-text-link')).join('')}</div>` : ''}`;
   const consumed = new Set<string>();
   const findSection = (...keys: string[]) => {
     const section = sections.find(item => keys.includes(item.key));

@@ -21,6 +21,7 @@ const publicUrl = z.string().max(500).refine((value) => {
   } catch { return false; }
 }, 'Use a public HTTPS link without credentials, query parameters or fragments');
 const contactUrl = z.union([z.string().regex(/^tel:\+1[2-9]\d{9}$/), publicUrl]);
+const emailUrl = z.string().max(260).regex(/^mailto:[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i);
 const zone = z.string().refine((value) => {
   try { zonedDateTime(0, value); return /^(?:[A-Za-z]+\/[^\s]+|UTC)$/.test(value); } catch { return false; }
 }, 'Use an IANA time zone');
@@ -34,7 +35,10 @@ function authoringSchemas(authoring?: AuthoredLocales) {
   const photo = z.string().refine(value => Boolean(guidePhoto(value)), 'Use a small JPEG without metadata.');
   const step = z.strictObject({ text: localized(280), photo: photo.optional() });
   const section = z.strictObject({ key: z.enum(homeKeys), title: localized(90), body: localized(1100),
-    links: z.array(z.strictObject({ label: localized(70), url: publicUrl })).max(4).optional(), steps: z.array(step).max(maxGuideSteps).optional() });
+    links: z.array(z.strictObject({ label: localized(70), url: z.union([contactUrl, emailUrl]) })).max(4).optional(), steps: z.array(step).max(maxGuideSteps).optional() })
+    .refine(section => ['hostContact', 'emergencyAndExit'].includes(section.key) ||
+      (section.links ?? []).every(link => publicUrl.safeParse(link.url).success),
+      'Use contact links only in the host contact or emergency section');
   const sections = z.array(section).max(homeKeys.length).refine(items =>
     items.flatMap(item => item.steps ?? []).filter(item => item.photo).length <= maxGuidePhotos, 'A guide supports up to five photos.');
   const homeContent = { sections, hostContact: contact.optional() };
