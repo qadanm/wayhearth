@@ -21,6 +21,8 @@ Photos are resized on the device and saved as small JPEGs, with up to five pictu
 
 In the stay editor, use **Guest entry code** to give one guest a temporary code with a start and end in the stay's time zone. Use a code you can rotate and keep it out of reusable guide text and photos. Set the shortest visit window that covers when the guest needs access. Once it opens, the guest can tap **View entry code**. The code is excluded from previews, itinerary snapshots, calendar feeds and downloads.
 
+To share Wi-Fi credentials with a guest, use the advanced stay JSON editor and add an optional `member.wifi` object with `network`, `password`, localized `label` (the guest button), and localized `instructions` (how to connect). Add a Wi-Fi guide section for any ordinary instructions. The password is revealed only on the authorized guest’s Wi-Fi page while their guide is available.
+
 ## Add host availability
 
 Use **Host busy times** in the stay editor to add, edit or remove a busy time in the stay’s time zone. To enter several times together, open **Import calendar times**. The guest sees these times in Today and Plan. Timed together drafts are checked against these windows, including estimated travel time. They are planning context, and Wayhearth keeps them outside calendar subscriptions. If you also set daily availability, together recommendations account for overlapping busy times.

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.4
+
+- Share guest Wi-Fi credentials through a dedicated, private and non-cacheable guide page.
+
 ## 0.10.3
 
 - Add tap-to-call and tap-to-email links to private host contact and emergency sections, with the actual contact destination visible.

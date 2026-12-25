@@ -291,6 +291,8 @@
 .guest-entry { max-inline-size: 33rem; padding-block-start: max(1.7rem, env(safe-area-inset-top)); }
 .guest-entry h1 { margin-block: .6rem .3rem; }
 .guest-access-code { display: inline-block; margin-block-start: .85rem; padding: .62rem .9rem; border-radius: .7rem; background: var(--wash); color: var(--ink); }
+.guest-wifi-password { display: block; max-inline-size: 100%; }
+.guest-wifi-password input { inline-size: 100%; border: 0; background: transparent; color: inherit; font: 700 1.25rem/1.5 monospace; padding: .25rem; }
 .guest-access-code code { font-size: clamp(1.2rem, 5vw, 1.65rem); font-weight: 700; white-space: pre-wrap; overflow-wrap: anywhere; }
 @media (min-width: 43rem) {
   .guest-today-stack { grid-template-columns: minmax(0, 45rem); }

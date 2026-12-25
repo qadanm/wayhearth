@@ -14,7 +14,7 @@ import { uiCopy } from '../ui-copy.ts';
 import { dateFact, escapeHtml as e, inlineText, interactionText, renderTripAgenda, renderTripArrival, renderTripNext, tripDateFact } from '../view.ts';
 import type { ActivityView } from './catalog/index.ts';
 import { stayCopy } from './copy.ts';
-import type { GuestEntry, HomeKey, PublicStayPlan, StayLinks, StaySnapshot, StayTab } from './model.ts';
+import type { GuestEntry, GuestWifi, HomeKey, PublicStayPlan, StayLinks, StaySnapshot, StayTab } from './model.ts';
 import type { TodayIdea } from './today.ts';
 
 type Copy = ReturnType<typeof stayCopy>;
@@ -175,7 +175,7 @@ function quickGuide(model: StaySnapshot, links: StayLinks, copy: Copy) {
     : [['bathroomLaundry', labels.bathroom, 'laundry', 'bathroomLaundry'], ['foodAndKitchen', labels.kitchen, 'kitchen', 'foodAndKitchen'], ['wifi', copy.wifi, 'wifi', 'wifi'], ['help', copy.help, 'message', 'hostContact']];
   const shortcuts = rows.flatMap(([id, text, icon, key]) => {
     const section = model.home.sections.find(item => item.key === key || item.key === id);
-    return arrival || section || id === 'help' ? [{ id, text: section?.title ?? text, icon }] : [];
+    return arrival || section || id === 'wifi' && model.home.wifi || id === 'help' ? [{ id, text: section?.title ?? text, icon }] : [];
   });
   return `<section class="guest-quick-guide" aria-label="${e(labels.essentials)}"><h2>${e(labels.essentials)}</h2><ul>${shortcuts.map(({ id, text, icon: glyph }) =>
     `<li>${icon(glyph)}${navLink(links.home, text, model.locale, 'guest-guide-shortcut', '#guest-home-' + id)}</li>`,
@@ -391,13 +391,15 @@ function home(model: StaySnapshot, links: StayLinks, copy: Copy, installation?: 
   ] as const;
   const published = primary.flatMap(row => {
     const section = findSection(row.key, row.id);
-    return section || row.id === 'arrival' || row.id === 'transport' || row.id === 'help' ? [{ row, section }] : [];
+    return section || row.id === 'wifi' && model.home.wifi || row.id === 'arrival' || row.id === 'transport' || row.id === 'help' ? [{ row, section }] : [];
   });
   const primaryRows = published.map(({ row, section }) => {
     const entry = row.id === 'arrival' ? model.home.entry : undefined;
     const entryDate = entry && localDate(entry.from, model.timeZone);
     const entryTime = entry && clockParts(entry.from, model.timeZone, model.locale);
-    const extra = row.id === 'help' ? hostContact(model, copy) : entry?.open
+    const extra = row.id === 'wifi' && model.home.wifi
+      ? `<a class="control guest-entry-link" href="${e(localizedPath(links.home + '/wifi', model.locale))}">${e(model.home.wifi.label)}${icon('arrow')}</a>`
+      : row.id === 'help' ? hostContact(model, copy) : entry?.open
       ? `<a class="control guest-entry-link" href="${e(localizedPath(links.home + '/entry', model.locale))}">${e(labels.entryCode)}${icon('arrow')}</a>`
       : entryDate && entryTime ? `<p class="guest-muted">${e(labels.codeAvailableFrom)} ${dateTime(entryDate, model.locale, false)} · <bdi dir="ltr">${e(entryTime.clock)}</bdi> ${e(entryTime.period)}</p>` : '';
     const metro = row.id === 'transport' && model.services.laMetro ? externalLink('https://www.metro.net/riding/', copy.laMetro, 'guest-text-link') : '';
@@ -426,6 +428,20 @@ export function renderEntry(entry: GuestEntry | undefined, base: string, locale:
   <body><main class="guest-frame guest-main guest-entry"><a class="guest-text-link" href="${e(localizedPath(base + '/home', locale, '#guest-home-arrival'))}">${e(copy.backToGuide)}</a>
   <h1>${title ? inlineText(title.text, locale, title.locale) : e(copy.entryCode)}</h1><p>${e(entry ? copy.entryHelp : copy.entryClosed)}</p>
   ${entry ? `<p class="guest-access-code" dir="ltr"><code>${e(entry.code)}</code></p>` : ''}</main><script src="/ui/guest-entry.js" type="module"></script></body></html>`;
+}
+
+export function renderWifi(wifi: GuestWifi, base: string, locale: Locale, origin?: string, installation?: InstallationConfig) {
+  const copy = guideCopy(locale);
+  const brand = brandTitle(locale, 'guest', installation);
+  const label = resolveContent(wifi.label, locale, authoredFallbackLocale());
+  const instructions = resolveContent(wifi.instructions, locale, authoredFallbackLocale());
+  return `<!doctype html><html lang="${e(locale)}" dir="${displayDirection(locale)}"${presentationAttributes(installation)}><head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="color-scheme" content="light dark">
+  <title>${e(label?.text ?? stayCopy(locale).wifi)} · ${e(brand)}</title>${brandHead(locale, origin, 'guest', installation)}<link rel="stylesheet" href="/ui/style.css"><link rel="stylesheet" href="/ui/stay.css"></head>
+  <body><main class="guest-frame guest-main guest-entry"><a class="guest-text-link" href="${e(localizedPath(base + '/home', locale, '#guest-home-wifi'))}">${e(copy.backToGuide)}</a>
+  <h1>${icon('wifi')} <bdi dir="auto">${e(wifi.network)}</bdi></h1>
+  <p>${instructions ? inlineText(instructions.text, locale, instructions.locale) : ''}</p>
+  <p class="guest-access-code guest-wifi-password" dir="ltr"><input type="text" readonly spellcheck="false" autocomplete="off" aria-label="${e(label?.text ?? stayCopy(locale).wifi)}" value="${e(wifi.password)}" data-guest-wifi-password></p></main><script src="/ui/guest-entry.js" type="module"></script></body></html>`;
 }
 
 function documentData(model: StaySnapshot, copy: Copy, tab: StayTab) {

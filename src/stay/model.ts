@@ -39,6 +39,12 @@ export interface GuestEntry {
   from: string;
   until: string;
 }
+export interface GuestWifi {
+  network: string;
+  password: string;
+  label: Localized;
+  instructions: Localized;
+}
 export interface StayWindow {
   date: string;
   kind: 'arrival' | 'suggestion' | 'tentative_departure';
@@ -76,6 +82,7 @@ export interface MemberDefinition {
   excursion?: { activityId: string; status: 'tentative'; dates: string[] };
   home?: HomeContent;
   entry?: GuestEntry;
+  wifi?: GuestWifi;
 }
 export interface StayImport {
   schemaVersion: 1;
@@ -128,7 +135,7 @@ export interface StaySnapshot {
   endDate: string;
   endStatus: StayEnd;
   preferenceKey: string;
-  home: { sections: GuestHomeSection[]; hostContact?: { label: string; url: string }; available: boolean; entry?: { from: string; open: boolean } };
+  home: { sections: GuestHomeSection[]; hostContact?: { label: string; url: string }; available: boolean; wifi?: { label: string }; entry?: { from: string; open: boolean } };
   hostBusy: { start: string; end: string; label?: string }[];
   services: { usEmergency: boolean; laMetro: boolean };
   trips: { key: string; snapshot: TripSnapshot }[];

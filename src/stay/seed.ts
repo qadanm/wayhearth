@@ -63,6 +63,7 @@ function authoringSchemas(authoring?: AuthoredLocales) {
       interests: z.array(identifier).max(24), featuredIds: z.array(activityId).max(44), excludedActivityIds: z.array(activityId).max(44),
       windows: z.array(window).max(120), excursion: z.strictObject({ activityId, status: z.literal('tentative'), dates: z.array(localDay).max(12) }).optional(),
       home: z.strictObject(homeContent).optional(), entry: entry.optional(),
+      wifi: z.strictObject({ network: z.string().min(1).max(128), password: z.string().min(1).max(128), label: localized(80), instructions: localized(280) }).optional(),
     }),
     trips: z.array(z.strictObject({ tripId: identifier, role: z.enum(audiences) })).max(12),
   });
