@@ -25,7 +25,7 @@ import { stayTabs } from './stay/model.ts';
 import type { ResolvedStay, StayLinks, StayTab } from './stay/model.ts';
 import { projectAssignedTrip, projectStay, readActivityObservations, readStayForecast, readStayTrips, stayCalendar } from './stay/projection.ts';
 import { resolveStay } from './stay/store.ts';
-import { renderEntry, renderStay } from './stay/view.ts';
+import { renderEntry, renderStay, renderWifi } from './stay/view.ts';
 import { activeEntry, effectiveGuide, guideAvailable, guidePhoto } from './stay/guide.ts';
 import type { HomeKey } from './stay/model.ts';
 import { escapeHtml, renderTrip, renderUnavailable } from './view.ts';
@@ -137,6 +137,11 @@ async function stayResponse(env: Env, stay: ResolvedStay, base: string, leaf: st
     const entry = activeEntry(stay, now);
     return guideAvailable(stay, now) && stay.member.entry
       ? response(renderEntry(entry, base, locale, origin, installation), 'text/html; charset=utf-8', entry ? 200 : 404)
+      : unavailable();
+  }
+  if (leaf === 'home/wifi') {
+    return guideAvailable(stay, now) && stay.member.wifi
+      ? response(renderWifi(stay.member.wifi, base, locale, origin, installation), 'text/html; charset=utf-8')
       : unavailable();
   }
   const photo = /^home\/photos\/([a-zA-Z]+)\/([0-4])$/.exec(leaf);

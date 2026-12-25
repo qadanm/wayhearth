@@ -88,7 +88,7 @@ function homeContent(details: ResolvedStay, locale: Locale, now: Date): StaySnap
   const { sections, contact } = effectiveGuide(details);
   const entry = details.member.entry;
   const entryState = entry && Date.parse(entry.until) > +now ? { from: entry.from, open: Boolean(activeEntry(details, now)) } : undefined;
-  return { available: true, entry: entryState, sections: [...sections.values()].map((section) => {
+  return { available: true, entry: entryState, wifi: details.member.wifi ? { label: required(details.member.wifi.label, locale) } : undefined, sections: [...sections.values()].map((section) => {
     const title = resolveContent(section.title, locale, authoredFallbackLocale());
     const body = resolveContent(section.body, locale, authoredFallbackLocale());
     if (!title || !body) throw new Error('Required guest guide text is unavailable in this language.');
@@ -163,7 +163,7 @@ export async function projectStay(details: ResolvedStay, trips: StayTrip[], obse
   const services = { usEmergency, laMetro };
   const revisionInputs = {
     heading: { title: stay.title, displayName: member.displayName, area: stay.area, dates: [stay.startDate, stay.endDate], endStatus: stay.endStatus, timeZone: stay.timeZone },
-    today, phase, services, hostBusy, entry: home.entry, availability: phase !== 'after' ? stay.availability : [],
+    today, phase, services, hostBusy, entry: home.entry, wifi: home.wifi, availability: phase !== 'after' ? stay.availability : [],
     home: home.available ? [details.profile, stay.home, member.home] : [],
     confirmed: details.plans.map(({ publicId, status, sequence, updatedAt }) => [publicId, status, sequence, updatedAt]),
     trips: trips.map(({ snapshot }) => snapshot.revision), windows: windows.map(({ date, kind, activityIds }) => [date, kind, activityIds]),

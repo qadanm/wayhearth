@@ -184,7 +184,33 @@ test('the Cloudflare installation stores organizer sessions, bilingual stays and
     await action('save-busy', { ...stayScope, version: await stayRevision(), busy: JSON.stringify([
       { start: '2028-05-20T14:00:00Z', end: '2028-05-20T17:00:00Z', label: { en: 'Class', 'en-XB': 'Class RTL' } },
     ]) });
+    const stayEditor = await (await organizer('/owner/edit?kind=stay&id=' + stay)).text();
+    const storedDocument = stayEditor.match(/<textarea\b[^>]*\bname="content"[^>]*>([\s\S]*?)<\/textarea>/)?.[1];
+    assert.ok(storedDocument);
+    const entities: Record<string, string> = { amp: '&', quot: '"', lt: '<', gt: '>', apos: "'", '#39': "'" };
+    const document = JSON.parse(storedDocument.replace(/&(amp|quot|lt|gt|apos|#39);/g, (_, name: string) => entities[name]));
+    document.member.wifi = {
+      network: 'Fictional guest network', password: 'example<&>password',
+      label: { en: 'View Wi-Fi password', 'en-XB': 'View Wi-Fi password RTL' },
+      instructions: { en: 'Choose this network in Settings and use the password below.', 'en-XB': 'Choose this network RTL.' },
+    };
+    const wifiFields = { ...stayScope, content: JSON.stringify(document) };
+    const reviewedWifi = await (await action('validate', wifiFields)).json() as { version: string; validated: string };
+    await action('apply', { ...wifiFields, version: reviewedWifi.version, validated: reviewedWifi.validated });
+    for (const lang of ['en', 'en-XB']) {
+      const wifi = await request(stayLink.link + '/home/wifi?lang=' + lang);
+      assert.equal(wifi.status, 200);
+      assert.equal(wifi.headers.get('Cache-Control'), 'private, no-store');
+      const wifiMarkup = await wifi.text();
+      assert.match(wifiMarkup, /Fictional guest network/);
+      assert.match(wifiMarkup, /example&lt;&amp;&gt;password/);
+      assert.doesNotMatch(await (await request(stayLink.link + '/home?lang=' + lang)).text(), /example&lt;/);
+    }
+    assert.equal((await request(share.link + '/home/wifi')).status, 404);
+    assert.doesNotMatch(await (await request(stayLink.link + '/calendar.ics')).text(), /example<&>password|Fictional guest network/);
     const guidePage = await (await request(stayLink.link + '/home')).text();
+    assert.match(guidePage, /guest-home-wifi/);
+    assert.match(guidePage, /View Wi-Fi password/);
     assert.match(guidePage, /Towels and spare supplies/);
     assert.match(guidePage, /Look for the green compartment/);
     assert.doesNotMatch(guidePage, /7932|data:image/);
