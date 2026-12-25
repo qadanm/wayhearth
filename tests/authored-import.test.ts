@@ -18,6 +18,16 @@ test('single-locale records preserve exactly the authored copy', () => {
   assert.deepEqual(validateHome(sampleGuide, options).sections[0].body, sampleGuide.sections[0].body);
 });
 
+test('direct phone and email links are limited to private guide contact sections', () => {
+  const options = { enabledLocales: ['en'], defaultLocale: 'en' };
+  const section = { key: 'hostContact', title: { en: 'Contact the host' }, body: { en: 'Get help during your stay.' },
+    links: [{ label: { en: 'Call' }, url: 'tel:+12025550123' }, { label: { en: 'Email' }, url: 'mailto:host@example.com' }] };
+  const guide = { id: 'contact-guide', sections: [section] };
+  assert.equal(validateHome(guide, options).sections[0].links?.length, 2);
+  assert.throws(() => validateHome({ ...guide, sections: [{ ...section, key: 'wifi' }] }, options));
+  assert.throws(() => validateHome({ ...guide, sections: [{ ...section, links: [{ label: { en: 'Email' }, url: 'mailto:host@example.com?subject=hi' }] }] }, options));
+});
+
 test('legacy stay overlays permit consumer-supplied regional and display names', () => {
   const legacy = {
     schemaVersion: 1,
